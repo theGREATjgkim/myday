@@ -2792,6 +2792,21 @@
 
         const isOttOfficial = (key) => !!ottRanks[key]?.official;
 
+        // GitHub Actions가 매일 저장하는 순위 파일. 이 파일을 먼저 쓰고, 없거나 오래됐으면 직접 조회
+        const SHARED_RANK_URL = 'https://raw.githubusercontent.com/theGREATjgkim/myday/main/data/rankings.json';
+        const SHARED_MAX_AGE = 36 * 60 * 60 * 1000;
+        let sharedRank = null, sharedRankAt = 0;
+        function loadSharedRanks() {
+            if (!sharedRank || Date.now() - sharedRankAt > 10 * 60 * 1000) {
+                sharedRankAt = Date.now();
+                sharedRank = fetchWithTimeout(SHARED_RANK_URL, 8000)
+                    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                    .catch(() => { sharedRank = null; return null; });
+            }
+            return sharedRank;
+        }
+        const isSharedFresh = (d) => !!d && typeof d.updatedAt === 'number' && Date.now() - d.updatedAt < SHARED_MAX_AGE;
+
         function safeUrl(url, fallback = '#') {
             return memoEsc(/^https?:\/\//i.test(url || '') ? url : fallback);
         }
@@ -2947,17 +2962,27 @@
             ottRefreshing[key] = true;
             ottError[key] = '';
             renderOttRanking();
-            let sections = null, source = '', official = false;
+            let sections = null, source = '', official = false, updatedAt = 0;
             try {
+                // 매일 저장되는 파일 우선 ('갱신' 버튼을 누르면 직접 조회)
+                if (!manual) {
+                    const sh = (await loadSharedRanks())?.ott?.[key];
+                    // 저장 파일이 영문 제목뿐이고 이 기기에 TMDB 키가 있으면 직접 조회해 한글로 표시
+                    if (isSharedFresh(sh) && Array.isArray(sh.sections) && sh.sections.length && (sh.ko || !tmdbKey)) {
+                        const keepLocal = cached?.sections?.length && cached.updatedAt > sh.updatedAt && (cached.official || !sh.official);
+                        ({ sections, source, official, updatedAt } = keepLocal ? cached : sh);
+                    }
+                }
                 // 공식 순위를 공개하는 서비스는 공식 자료를 먼저 사용
-                if (key === 'netflix') {
+                if (sections) { /* 저장 파일 사용 */ }
+                else if (key === 'netflix') {
                     const nf = await fetchNetflixOfficialSections();
                     if (nf) { sections = nf.sections; source = `넷플릭스 공식 주간 순위${nf.week ? ` (${nf.week})` : ''}`; }
                 } else if (key === 'coupang') {
                     sections = await fetchCoupangOfficialSections();
                     if (sections) source = '쿠팡플레이 공식 주간 순위';
                 }
-                official = !!sections;
+                if (!updatedAt) official = !!sections;
                 // 마지막 보조 수단: TMDB 화제성(실제 시청 순위가 아님)
                 if (!sections && tmdbKey) {
                     try {
@@ -2974,7 +2999,7 @@
                 ottRefreshing[key] = false;
             }
             if (sections) {
-                ottRanks[key] = { sections, updatedAt: Date.now(), source, official };
+                ottRanks[key] = { sections, updatedAt: updatedAt || Date.now(), source, official };
                 try { localStorage.setItem(OTT_RANK_CACHE_KEY, JSON.stringify(ottRanks)); } catch (e) { /* 저장 실패 무시 */ }
             }
             renderOttRanking();
@@ -3217,7 +3242,13 @@
             ];
             let result = null, via = '';
             try {
-                for (const r of routes) {
+                // 매일 저장되는 파일 우선 ('갱신' 버튼을 누르면 직접 조회)
+                if (!manual) {
+                    const sh = (await loadSharedRanks())?.kbo;
+                    if (isSharedFresh(sh) && Array.isArray(sh.list) && sh.list.length === 10
+                        && !(kboMeta.ok && kboMeta.updatedAt > sh.updatedAt)) { result = sh; via = 'shared'; }
+                }
+                for (const r of result ? [] : routes) {
                     try {
                         const res = await fetchWithTimeout(r.url, r.ms || 9000, r.headers);
                         if (!res.ok) continue;
@@ -3231,7 +3262,7 @@
             }
             if (result) {
                 kboStandings = result.list;
-                kboMeta = { updatedAt: Date.now(), ok: true, asOf: result.asOf, via };
+                kboMeta = { updatedAt: result.updatedAt || Date.now(), ok: true, asOf: result.asOf, via };
                 localStorage.setItem(STORAGE_KEYS.KBO_DATA, JSON.stringify(kboStandings));
             } else {
                 kboMeta = { ...kboMeta, ok: false, failedAt: Date.now() };
