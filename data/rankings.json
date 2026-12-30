@@ -1,5 +1,5 @@
 {
- "updatedAt": 1798612723713,
+ "updatedAt": 1798612975873,
  "ott": {
   "netflix": {
    "sections": [
@@ -117,7 +117,7 @@
    "official": true,
    "ko": false,
    "source": "넷플릭스 공식 주간 순위 (12/21~12/27)",
-   "updatedAt": 1798612725236
+   "updatedAt": 1798612977493
   },
   "coupang": {
    "sections": [
@@ -230,7 +230,7 @@
    "official": true,
    "ko": true,
    "source": "쿠팡플레이 공식 주간 순위",
-   "updatedAt": 1798612726185
+   "updatedAt": 1798612978323
   }
  },
  "kbo": {
@@ -357,6 +357,6 @@
    }
   ],
   "asOf": "2026.11.08",
-  "updatedAt": 1798612727601
+  "updatedAt": 1798612979486
  }
 }
