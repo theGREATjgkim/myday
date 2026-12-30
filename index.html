@@ -410,7 +410,6 @@
         /* ---------- 카드별 파스텔 팔레트 ---------- */
         article[data-expand="timetable"] { --p-bg:#f1ecff; --p-line:#e2d8ff; --p-chip:#d9ccff; --p-ink:#5b44b8; }
         article[data-expand="academic"]  { --p-bg:#e9f3ff; --p-line:#d4e6fb; --p-chip:#c7dcfa; --p-ink:#2f63a8; }
-        article[data-expand="market"]    { --p-bg:#e8f7ef; --p-line:#cfecdc; --p-chip:#bfe6d0; --p-ink:#2a7a52; }
         article[data-expand="meal"]      { --p-bg:#fff1e7; --p-line:#fbdcc6; --p-chip:#fdd0b2; --p-ink:#b85a24; }
         article[data-expand="todo"]      { --p-bg:#e6f7f8; --p-line:#cbeaec; --p-chip:#b8e3e6; --p-ink:#22777d; }
         article[data-expand="ott"]       { --p-bg:#ffedf3; --p-line:#fbd6e3; --p-chip:#f9c6d8; --p-ink:#b83e6b; }
@@ -580,7 +579,6 @@
         /* 학교: 하늘·블루 계열 */
         article[data-expand="timetable"] { --p-bg:#f5f9ff; --p-line:#e3eefc; --p-chip:#d9e8fb; --p-ink:#3a6fb0; }
         article[data-expand="academic"]  { --p-bg:#f3faff; --p-line:#dff1fb; --p-chip:#d2ecf9; --p-ink:#2f7ea6; }
-        article[data-expand="market"]    { --p-bg:#f3fbfc; --p-line:#ddf1f3; --p-chip:#cfecef; --p-ink:#2c7d86; }
         article[data-expand="meal"]      { --p-bg:#f6f7ff; --p-line:#e5e8fc; --p-chip:#dce0fa; --p-ink:#5262ad; }
         /* 우리집: 오렌지·살구 계열 */
         article[data-expand="todo"]      { --p-bg:#fff8f1; --p-line:#fde9d6; --p-chip:#fde0c6; --p-ink:#bd651f; }
@@ -669,7 +667,6 @@
         /* 학교 탭 */
         article[data-expand="timetable"] { --p-bg:#fbfdff; --p-top:#e9f3fe; --p-line:#e0ecf9; --p-fill:#f2f8ff; --p-chip:#d4e7fb; --p-ink:#3a78b8; }  /* 하늘 */
         article[data-expand="academic"]  { --p-bg:#fcfbff; --p-top:#efeafd; --p-line:#e7e0f9; --p-fill:#f6f3ff; --p-chip:#e0d7fa; --p-ink:#6c54b6; }  /* 라벤더 */
-        article[data-expand="market"]    { --p-bg:#fbfefc; --p-top:#e5f6eb; --p-line:#dbefe2; --p-fill:#f1faf4; --p-chip:#cbead6; --p-ink:#2d8257; }  /* 민트 그린 */
         article[data-expand="meal"]      { --p-bg:#fffcfa; --p-top:#fdede2; --p-line:#f8e1d2; --p-fill:#fef5ef; --p-chip:#fadac5; --p-ink:#bd5f2c; }  /* 피치 */
         /* 우리집 탭 */
         article[data-expand="todo"]      { --p-bg:#fbfefe; --p-top:#e3f4f6; --p-line:#d8edf0; --p-fill:#eff9fa; --p-chip:#c7e8ec; --p-ink:#1f7f88; }  /* 청록 */
@@ -1028,7 +1025,6 @@
         // =========================================================================
         const STORAGE_KEYS = {
             ACTIVE_TAB: 'eunwoo_dash_tab_v3',
-            MARKET: 'eunwoo_dash_market_v3',
             NEIS_KEY: 'eunwoo_dash_neis_key_v3',
             LUNCH_CACHE: 'eunwoo_dash_lunch_cache_v3',
             DINNER: 'eunwoo_dash_dinner_v3',
@@ -1043,7 +1039,6 @@
             MEMOS_SCHOOL: 'eunwoo_dash_memos_school_v1',
             DDAY_SCHOOL: 'eunwoo_dash_dday_school_v1',
             DDAY_HOME: 'eunwoo_dash_dday_home_v1',
-            MARKET_META: 'eunwoo_dash_market_meta_v3',
             NEIS_SCHOOL: 'eunwoo_dash_neis_school_v3',
             SCHOOL_REFS: 'eunwoo_dash_school_refs_v4',
             TIMETABLE_WEEKS: 'eunwoo_dash_timetable_weeks_v1',
@@ -1075,16 +1070,6 @@
             dailyForecast: [],
             isLive: false
         };
-
-        // 주가지수 및 환율 데이터
-        const defaultMarketData = [
-            { id: 'kospi', name: 'KOSPI', value: '2,548.30', change: '+0.64%', isUp: true },
-            { id: 'sp500', name: 'S&P 500', value: '5,968.45', change: '+0.42%', isUp: true },
-            { id: 'nasdaq', name: 'NASDAQ 100', value: '20,894.10', change: '-0.18%', isUp: false },
-            { id: 'gold', name: '금 시세', value: '2,654.80$', change: '+0.85%', isUp: true },
-            { id: 'usdkrw', name: '원/달러', value: '1,396.50원', change: '-2.10원', isUp: false }
-        ];
-        let marketData = JSON.parse(localStorage.getItem(STORAGE_KEYS.MARKET)) || defaultMarketData;
 
         // NEIS 급식 캐시 및 인증키 (혜원여자고등학교: 교육청 B10, 학교코드 7010004)
         let neisApiKey = localStorage.getItem(STORAGE_KEYS.NEIS_KEY) || '';
@@ -1416,22 +1401,8 @@
         }
 
         // =========================================================================
-        // 5. 주가지수 & 환율
+        // 5. 네트워크 공통
         // =========================================================================
-        const MARKET_SYMBOLS = { kospi: '^KS11', sp500: '^GSPC', nasdaq: '^NDX', gold: 'GC=F', usdkrw: 'KRW=X' };
-        const MARKET_PROXY_URL_KEY = 'eunwoo_dash_market_proxy_url_v1';
-        const DEFAULT_MARKET_PROXY_URL = ''; // Google Apps Script 웹 앱 URL('https://script.google.com/macros/s/.../exec') 입력
-
-        let marketProxyUrl = (localStorage.getItem(MARKET_PROXY_URL_KEY) || DEFAULT_MARKET_PROXY_URL || '').trim();
-        let marketMeta = JSON.parse(localStorage.getItem(STORAGE_KEYS.MARKET_META)) || { updatedAt: null, okCount: 0 };
-        if (marketMeta.lastSuccessAt === undefined) {
-            marketMeta.lastSuccessAt = (marketMeta.okCount > 0 && marketMeta.updatedAt) ? marketMeta.updatedAt : null;
-            marketMeta.lastAttemptOk = marketMeta.okCount > 0;
-            marketMeta.firstAttemptAt = marketMeta.updatedAt || null;
-        }
-        const MARKET_STALE_MS = 60 * 60 * 1000;
-        let marketRefreshing = false;
-
         async function fetchWithTimeout(url, ms = 8000, headers = undefined) {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), ms);
@@ -1440,279 +1411,6 @@
             } finally {
                 clearTimeout(t);
             }
-        }
-
-        async function fetchQuotesViaProxy(symbols) {
-            if (!marketProxyUrl || !symbols.length) return null;
-            try {
-                const sep = marketProxyUrl.includes('?') ? '&' : '?';
-                const url = `${marketProxyUrl}${sep}symbols=${encodeURIComponent(symbols.join(','))}&_=${Date.now()}`;
-                const res = await fetchWithTimeout(url, 10000);
-                if (!res.ok) return null;
-                const data = await res.json();
-                return (data && data.ok && data.quotes && typeof data.quotes === 'object') ? data.quotes : null;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        async function fetchYahooQuote(symbol) {
-            const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
-            const target2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
-            const routes = [
-                target,
-                target2,
-                `https://corsproxy.io/?${encodeURIComponent(target)}`,
-                `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target2)}`
-            ];
-            for (const u of routes) {
-                try {
-                    const res = await fetchWithTimeout(u, 5000);
-                    if (!res.ok) continue;
-                    const text = await res.text();
-                    if (!text || text.trim().startsWith('<')) continue;
-                    const data = JSON.parse(text);
-                    const r = data?.chart?.result?.[0];
-                    const price = r?.meta?.regularMarketPrice;
-                    if (typeof price !== 'number') continue;
-                    const rawCloses = r?.indicators?.quote?.[0]?.close || [];
-                    const closes = rawCloses.filter(v => typeof v === 'number');
-                    const lastIsToday = rawCloses.length > 0 && typeof rawCloses[rawCloses.length - 1] === 'number';
-                    let prev = lastIsToday
-                        ? (closes.length >= 2 ? closes[closes.length - 2] : r.meta.chartPreviousClose)
-                        : closes[closes.length - 1];
-                    if (typeof prev !== 'number') prev = r.meta.chartPreviousClose ?? r.meta.previousClose;
-                    return { price, prev: typeof prev === 'number' ? prev : null };
-                } catch (e) { /* 다음 경로 시도 */ }
-            }
-            return null;
-        }
-
-        function formatMarketItem(id, q, unit = '') {
-            const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-            const diff = q.prev != null ? q.price - q.prev : null;
-            const pct = q.prev ? (diff / q.prev) * 100 : null;
-            const sign = v => (v >= 0 ? '+' : '-');
-            if (id === 'usdkrw') {
-                return {
-                    value: fmt(q.price, 1) + '원',
-                    change: diff != null ? `${sign(diff)}${fmt(Math.abs(diff), 2)}원` : null,
-                    isUp: diff != null ? diff >= 0 : null
-                };
-            }
-            return {
-                value: id === 'gold' ? fmt(q.price, 2) + '$' : fmt(q.price, 2) + unit,
-                change: pct != null ? `${sign(pct)}${fmt(Math.abs(pct), 2)}%` : null,
-                isUp: pct != null ? pct >= 0 : null
-            };
-        }
-
-        function marketStatusHTML() {
-            const hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-            const total = marketData.filter(m => marketSymbolOf(m)).length;
-            const base = marketMeta.lastSuccessAt || marketMeta.firstAttemptAt;
-            if (marketMeta.lastSuccessAt && marketMeta.lastAttemptOk) {
-                return `<span style="color:#1f9d3f;font-weight:700">${hm(marketMeta.lastSuccessAt)}</span> 기준 (${marketMeta.okCount}/${total}) · 지연/종가`;
-            }
-            if (base && Date.now() - base >= MARKET_STALE_MS) {
-                const last = marketMeta.lastSuccessAt ? ` · 마지막 성공 ${hm(marketMeta.lastSuccessAt)}` : '';
-                return `<span style="color:#e11d2e;font-weight:700">갱신 실패${last}</span>`;
-            }
-            return marketMeta.lastSuccessAt ? `${hm(marketMeta.lastSuccessAt)} 기준 · 재시도 중` : '저장값 · 재시도 중';
-        }
-
-        function renderMarketStatus() {
-            const el = document.getElementById('market-status');
-            if (!el) return;
-            if (marketRefreshing) { el.textContent = '시세 조회중...'; return; }
-            el.innerHTML = marketStatusHTML();
-        }
-
-        function marketSymbolOf(item) { return item.symbol || MARKET_SYMBOLS[item.id] || null; }
-
-        async function refreshMarketData(manual = false) {
-            if (marketRefreshing) return;
-            marketRefreshing = true;
-            renderMarketStatus();
-            let okCount = 0;
-
-            const targetItems = marketData.filter(m => marketSymbolOf(m));
-            const ids = targetItems.map(m => m.id);
-            const symbols = targetItems.map(m => marketSymbolOf(m));
-
-            // 1차: GAS 프록시 일괄 조회
-            const proxyQuotes = await fetchQuotesViaProxy(symbols);
-
-            // 2차: GAS 미설정 또는 일부 누락 심볼에 한해 기존 경로 폴백
-            let fallbackResults = [];
-            if (!proxyQuotes || symbols.some(sym => !proxyQuotes[sym])) {
-                try {
-                    fallbackResults = await Promise.all(
-                        symbols.map((sym, idx) => (proxyQuotes && proxyQuotes[sym])
-                            ? Promise.resolve(proxyQuotes[sym])
-                            : fetchYahooQuote(sym).catch(() => null))
-                    );
-                } catch (e) {
-                    fallbackResults = symbols.map(() => null);
-                }
-            } else {
-                fallbackResults = symbols.map(sym => proxyQuotes[sym]);
-            }
-
-            let erKrw = null;
-            const usdIdx = ids.indexOf('usdkrw');
-            if (usdIdx !== -1 && !fallbackResults[usdIdx]) {
-                try {
-                    const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD');
-                    if (res.ok) {
-                        const d = await res.json();
-                        if (d?.rates?.KRW) erKrw = d.rates.KRW;
-                    }
-                } catch (e) {}
-            }
-
-            ids.forEach((id, i) => {
-                const idx = marketData.findIndex(m => m.id === id);
-                if (idx === -1) return;
-                let q = fallbackResults[i];
-                if (!q && id === 'usdkrw' && erKrw) q = { price: erKrw, prev: null };
-                if (!q) return;
-                const f = formatMarketItem(id, q, marketData[idx].unit || '');
-                marketData[idx].value = f.value;
-                if (f.change != null) {
-                    marketData[idx].change = f.change;
-                    marketData[idx].isUp = f.isUp;
-                }
-                okCount++;
-            });
-
-            const nowTs = Date.now();
-            marketMeta = {
-                updatedAt: nowTs, okCount,
-                firstAttemptAt: marketMeta.firstAttemptAt || nowTs,
-                lastAttemptOk: okCount > 0,
-                lastSuccessAt: okCount > 0 ? nowTs : (marketMeta.lastSuccessAt || null)
-            };
-            localStorage.setItem(STORAGE_KEYS.MARKET, JSON.stringify(marketData));
-            localStorage.setItem(STORAGE_KEYS.MARKET_META, JSON.stringify(marketMeta));
-            marketRefreshing = false;
-            renderMarketData();
-            renderMarketStatus();
-            if (manual) showToast(okCount > 0 ? `시세 ${okCount}건 갱신 완료!` : '시세 조회에 실패했어요. 잠시 후 다시 시도해 주세요.');
-        }
-
-        function renderMarketData() {
-            const listEl = document.getElementById('market-list');
-            if (!listEl) return;
-            listEl.innerHTML = marketData.map(item => {
-                const chg = String(item.change || '').replace(/^[+-]/, '');
-                return `
-                <div class="px-0.5 py-[3px] sm:py-1 flex items-center justify-between gap-2">
-                    <div class="min-w-0 leading-none">
-                        <p class="font-medium text-[14px] sm:text-[13.5px] text-[#1c1c1e] truncate leading-tight">${item.name}</p>
-                        <p class="text-[11px] font-medium text-slate-600 truncate leading-tight mt-px tabular-nums">${item.value}</p>
-                    </div>
-                    <!-- 강조 문구: 색상과 크기로 구분 -->
-                    <span class="font-semibold text-[13px] sm:text-[14.5px] shrink-0 tabular-nums ${item.isUp ? 'text-rose-600' : 'text-blue-600'}">${item.isUp ? '▲' : '▼'} ${chg}</span>
-                </div>`;
-            }).join('');
-            renderMarketStatus();
-        }
-
-        function openMarketModal() {
-            const html = `
-                <form onsubmit="saveMarketModal(event)" class="space-y-2.5">
-                    <div class="bg-[#f1f8f3] p-2.5 rounded-xl border border-dashed border-[#d3e8da] space-y-1">
-                        <label for="mkt-proxy-url" class="block font-semibold text-xs text-[#248a3d]">🔗 시세 프록시 URL (Google Apps Script 웹 앱)</label>
-                        <input type="url" id="mkt-proxy-url" value="${memoEsc(marketProxyUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs px-2.5 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                        <p class="text-[11.5px] font-normal text-slate-500">GAS 웹 앱 URL을 저장하면 CORS 차단 없이 안정적으로 시세를 가져옵니다.</p>
-                    </div>
-                    ${marketData.map((item, idx) => `
-                        <div class="grid grid-cols-12 gap-1.5 items-center">
-                            <label class="col-span-4 font-medium text-xs text-[#2c2c2e] truncate">${item.name}</label>
-                            <input type="text" id="mkt-val-${idx}" value="${item.value}" class="col-span-4 text-xs px-2 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                            <input type="text" id="mkt-chg-${idx}" value="${item.change}" class="col-span-3 text-xs px-2 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                            <button type="button" onclick="deleteMarketItem(${idx})" class="col-span-1 text-rose-500 font-semibold text-sm" title="삭제">✕</button>
-                        </div>
-                    `).join('')}
-                    <div class="mt-2 pt-2 border-t border-dashed border-emerald-200 space-y-1.5">
-                        <p class="font-semibold text-xs text-[#248a3d]">➕ 항목 추가</p>
-                        <div class="grid grid-cols-12 gap-1.5">
-                            <input type="text" id="mkt-new-name" placeholder="이름 (예: 삼성전자)" class="col-span-5 text-xs px-2 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                            <input type="text" id="mkt-new-symbol" placeholder="심볼 (예: 005930.KS)" class="col-span-5 text-xs px-2 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                            <input type="text" id="mkt-new-unit" placeholder="단위" class="col-span-2 text-xs px-2 py-1.5 rounded-xl border border-dashed border-[#d3e8da] bg-white">
-                        </div>
-                        <p class="text-[13px] font-normal text-slate-500">야후 파이낸스 심볼 기준: 코스닥 ^KQ11, 삼성전자 005930.KS, 애플 AAPL, 비트코인 BTC-USD, 엔/원 JPYKRW=X, 은 SI=F, WTI CL=F</p>
-                        <button type="button" onclick="addMarketItem()" class="font-semibold px-3.5 py-1.5 rounded-full bg-[#e7f4ea] text-xs text-[#248a3d] border border-dashed border-[#d3e8da]">추가</button>
-                    </div>
-                    <div class="pt-2 flex justify-end gap-2">
-                        <button type="button" onclick="closeModal()" class="font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-xs text-slate-600">취소</button>
-                        <button type="submit" class="font-semibold px-4 py-1.5 rounded-full bg-[#248a3d] text-xs text-white">저장</button>
-                    </div>
-                </form>
-            `;
-            openModal('📈 투자 정보 수정', html);
-        }
-
-        function persistMarketEdits() {
-            marketData.forEach((item, idx) => {
-                const ve = document.getElementById(`mkt-val-${idx}`), ce = document.getElementById(`mkt-chg-${idx}`);
-                if (!ve || !ce) return;
-                const v = ve.value.trim(), c = ce.value.trim();
-                if (v) item.value = v;
-                if (c) { item.change = c; item.isUp = !c.startsWith('-'); }
-            });
-        }
-
-        function deleteMarketItem(idx) {
-            persistMarketEdits();
-            const [removed] = marketData.splice(idx, 1);
-            localStorage.setItem(STORAGE_KEYS.MARKET, JSON.stringify(marketData));
-            renderMarketData();
-            openMarketModal();
-            showToast(`${removed.name} 삭제`);
-        }
-
-        async function addMarketItem() {
-            const name = document.getElementById('mkt-new-name').value.trim();
-            const symbol = document.getElementById('mkt-new-symbol').value.trim();
-            const unit = document.getElementById('mkt-new-unit').value.trim();
-            if (!name || !symbol) { showToast('이름과 심볼을 입력해 주세요.'); return; }
-            persistMarketEdits();
-            const proxyRes = await fetchQuotesViaProxy([symbol]);
-            const q = (proxyRes && proxyRes[symbol]) || await fetchYahooQuote(symbol).catch(() => null);
-            if (!q) { showToast('해당 심볼의 시세를 찾지 못했어요.'); return; }
-            const id = 'c' + Date.now();
-            const f = formatMarketItem(id, q, unit);
-            marketData.push({ id, name, symbol, unit, value: f.value, change: f.change || '+0.00%', isUp: f.isUp != null ? f.isUp : true });
-            localStorage.setItem(STORAGE_KEYS.MARKET, JSON.stringify(marketData));
-            renderMarketData();
-            openMarketModal();
-            showToast(`${name} 추가 완료!`);
-        }
-
-        function saveMarketModal(e) {
-            e.preventDefault();
-            const proxyInput = document.getElementById('mkt-proxy-url');
-            if (proxyInput) {
-                marketProxyUrl = proxyInput.value.trim();
-                localStorage.setItem(MARKET_PROXY_URL_KEY, marketProxyUrl);
-            }
-            marketData.forEach((item, idx) => {
-                const v = document.getElementById(`mkt-val-${idx}`).value.trim();
-                const c = document.getElementById(`mkt-chg-${idx}`).value.trim();
-                if (v) item.value = v;
-                if (c) {
-                    item.change = c;
-                    item.isUp = !c.startsWith('-');
-                }
-            });
-            localStorage.setItem(STORAGE_KEYS.MARKET, JSON.stringify(marketData));
-            renderMarketData();
-            closeModal();
-            if (proxyInput) refreshMarketData(true);
-            else showToast('시세가 저장되었어요!');
         }
 
         // =========================================================================
@@ -3485,47 +3183,6 @@
         // =========================================================================
         // 11. 카드 크게 보기(상세 모달) 및 전체 새로고침
         // =========================================================================
-function getMarketStatusText() { return marketStatusHTML(); }
-
-        // 항목 → 야후 파이낸스(새 사파리 탭, 차트/추이) · 아이폰은 주식 앱 바로가기 추가
-        const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        function marketWebUrl(item) {
-            const sym = marketSymbolOf(item);
-            return sym ? `https://finance.yahoo.com/quote/${encodeURIComponent(sym)}` : null;
-        }
-        function marketAppUrl(item) {
-            const sym = marketSymbolOf(item);
-            return sym ? `stocks://?symbol=${encodeURIComponent(sym)}` : null;
-        }
-
-        function openMarketExpanded() {
-            openModal('📈 투자 정보', `
-                <div class="space-y-1">
-                    ${marketData.map(item => {
-                        const web = marketWebUrl(item), app = marketAppUrl(item);
-                        const chg = String(item.change || '').replace(/^[+-]/, '');
-                        const inner = `
-                            <span class="flex-1 min-w-0 font-medium text-[14.5px] text-[#1c1c1e] truncate leading-tight">${item.name}</span>
-                            <span class="text-[12.5px] font-normal text-slate-500 tabular-nums leading-tight shrink-0">${item.value}</span>
-                            <span class="w-[74px] text-right font-semibold text-[14.5px] tabular-nums leading-tight shrink-0 ${item.isUp ? 'text-rose-600' : 'text-blue-600'}">${item.isUp ? '▲' : '▼'} ${chg}</span>`;
-                        return `
-                        <div class="flex items-stretch gap-1">
-                            ${web
-                                ? `<a href="${web}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 bg-white rounded-xl px-2.5 py-1.5 flex items-center gap-2 border border-dashed border-emerald-200 active:bg-emerald-50" title="변동 추이 보기 (사파리)">${inner}</a>`
-                                : `<div class="flex-1 min-w-0 bg-white rounded-xl px-2.5 py-1.5 flex items-center gap-2 border border-dashed border-emerald-200">${inner}</div>`}
-                            ${web && IS_IOS ? `<a href="${app}" class="shrink-0 w-9 rounded-xl bg-white border border-dashed border-emerald-200 flex items-center justify-center text-[15px] active:bg-emerald-50" title="아이폰 주식 앱에서 열기">📱</a>` : ''}
-                        </div>`;
-                    }).join('')}
-                    <p class="text-[12px] font-normal text-[#248a3d] text-center pt-0.5 leading-tight">${getMarketStatusText()}</p>
-                    <p class="text-[11.5px] font-normal text-slate-400 text-center leading-tight">항목을 누르면 변동 추이(차트)가 열려요${IS_IOS ? ' · 📱 주식 앱' : ''}</p>
-                    <div class="flex gap-2 pt-0.5">
-                        <button onclick="reopenAfter(refreshMarketData(true), 'market')" class="flex-1 font-semibold text-[13.5px] py-1.5 rounded-full bg-[#248a3d] text-white">🔄 지금 갱신</button>
-                        <button onclick="openMarketModal()" class="flex-1 font-semibold text-[13.5px] py-1.5 rounded-full bg-white text-[#248a3d] border border-dashed border-[#d3e8da]">✏️ 수정</button>
-                    </div>
-                </div>
-            `);
-        }
-
         function openTimetableExpanded() {
             const now = new Date();
             const todayDow = effectiveDow();
@@ -3664,9 +3321,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
                     </div>
                 `);
                 modalKind = 'weather';
-            } else if (type === 'market') {
-                openMarketExpanded();
-                modalKind = 'market';
+
             } else if (type === 'meal') {
                 openMealExpanded();
             } else if (type === 'timetable') {
@@ -3910,7 +3565,6 @@ function getMarketStatusText() { return marketStatusHTML(); }
             const ottKey = isOttPage(currentRankPage) ? currentRankPage : 'netflix';
             await Promise.allSettled([
                 fetchWeatherAndCarWash(),
-                refreshMarketData(),
                 fetchKboStandings(false, true),
                 fetchHyewonNeisMeal(),
                 refreshCurrentOtt()
@@ -3961,7 +3615,6 @@ function getMarketStatusText() { return marketStatusHTML(); }
             safe(checkDailyTodoReset);
 
             safe(renderHeaderWeather);
-            safe(renderMarketData);
             safe(renderRankDots);
             if (currentRankPage === 'kbo') safe(() => setRankPage('kbo'));
             safe(renderOttRanking);
@@ -3975,23 +3628,18 @@ function getMarketStatusText() { return marketStatusHTML(); }
             safe(() => lucide.createIcons());
 
             safe(fetchWeatherAndCarWash);
-            safe(() => refreshMarketData());
             safe(fetchHyewonNeisMeal);
             safe(() => fetchOttRanking('netflix'));
             safe(() => fetchKboStandings());
             setInterval(() => safe(() => fetchKboStandings()), (isKboOffSeason() ? 6 * 60 : 30) * 60 * 1000);
 
-            setInterval(() => safe(() => refreshMarketData()), 5 * 60 * 1000);
-            setInterval(() => safe(renderMarketStatus), 60 * 1000);
             setInterval(() => safe(handleDayChange), 60 * 1000);
-            window.addEventListener('pageshow', (e) => { if (e.persisted) { safe(handleDayChange); safe(() => refreshMarketData()); safe(updateHeaderDate); safe(renderTimetable); } });
+            window.addEventListener('pageshow', (e) => { if (e.persisted) { safe(handleDayChange); safe(updateHeaderDate); safe(renderTimetable); } });
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
                     safe(handleDayChange);
-                    safe(() => refreshMarketData());
                     safe(updateHeaderDate);
                     safe(renderTimetable);
-                    safe(renderMarketStatus);
                 }
                 if (document.visibilityState === 'visible') safe(() => fetchKboStandings());
             });
