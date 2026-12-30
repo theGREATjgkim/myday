@@ -1064,22 +1064,15 @@
         let currentOttFilter = '전체';
 
         // 날씨 & 세차지수 상태 (상단 헤더 통합 배지 + 상세 모달용)
-        let weatherState = {
-            temp: 8.5,
-            apparentTemp: 6.8,
-            rainProb: 10,
-            carWashScore: 96,
+        // 실제 값을 받기 전에는 null → 화면에 '--'로 표시 (예시값을 실제 날씨처럼 보이지 않게)
+    let weatherState = {
+            temp: null,
+            apparentTemp: null,
+            rainProb: null,
+            carWashScore: null,
             aqi: null,
-            carWashComment: '향후 7일간 비 소식이 없어 세차하기 최고예요!',
-            dailyForecast: [
-                { day: '오늘', prob: 10, rainMm: 0 },
-                { day: '화', prob: 0, rainMm: 0 },
-                { day: '수', prob: 10, rainMm: 0 },
-                { day: '목', prob: 10, rainMm: 0 },
-                { day: '금', prob: 0, rainMm: 0 },
-                { day: '토', prob: 10, rainMm: 0 },
-                { day: '일', prob: 0, rainMm: 0 }
-            ],
+            carWashComment: '아직 날씨를 불러오지 못했어요',
+            dailyForecast: [],
             isLive: false
         };
 
@@ -1096,6 +1089,8 @@
         // NEIS 급식 캐시 및 인증키 (혜원여자고등학교: 교육청 B10, 학교코드 7010004)
         let neisApiKey = localStorage.getItem(STORAGE_KEYS.NEIS_KEY) || '';
         let lunchCache = JSON.parse(localStorage.getItem(STORAGE_KEYS.LUNCH_CACHE)) || {};
+        // 예전 캐시(날짜만 키로 사용)는 어느 학교 급식인지 알 수 없으므로 버림
+        Object.keys(lunchCache).forEach(k => { if (/^\d{8}$/.test(k)) delete lunchCache[k]; });
         let currentLunchState = {
             dateKey: '',
             dishes: ['급식 정보를 불러오는 중입니다...'],
@@ -1270,7 +1265,7 @@
             const html = `
                 <form onsubmit="saveDdayModal(event)" class="space-y-3">
                     <p class="text-xs font-normal text-[#48484a]"><span class="text-[#1e6b3a] font-semibold">${activeTab === 'home' ? '우리집' : '학교'}</span> 탭 헤더에 표시할 디데이를 설정하세요.</p>
-                    <input type="text" id="dday-label-input" value="${setting.label || ''}" placeholder="예: 겨울방학, 시험" class="w-full text-sm px-3 py-2 rounded-xl border border-dashed border-[#d3e8da] bg-white" required>
+                    <input type="text" id="dday-label-input" value="${memoEsc(setting.label || '')}" placeholder="예: 겨울방학, 시험" class="w-full text-sm px-3 py-2 rounded-xl border border-dashed border-[#d3e8da] bg-white" required>
                     <input type="date" id="dday-date-input" value="${setting.date || getTodayDateString()}" class="w-full text-sm px-3 py-2 rounded-xl border border-dashed border-[#d3e8da] bg-white" required>
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="closeModal()" class="font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-xs text-slate-600">취소</button>
@@ -1297,21 +1292,6 @@
             renderHeaderDday();
             closeModal();
             showToast('디데이가 설정되었어요!');
-        }
-
-        // 만 나이 기준 생년월일: 1978-04-11
-        const BIRTH = { y: 1978, m: 4, d: 11 };
-
-        function calcManAge(now = new Date()) {
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            let lastBirthday = new Date(today.getFullYear(), BIRTH.m - 1, BIRTH.d);
-            let years = today.getFullYear() - BIRTH.y;
-            if (lastBirthday > today) {
-                years--;
-                lastBirthday = new Date(today.getFullYear() - 1, BIRTH.m - 1, BIRTH.d);
-            }
-            const days = Math.round((today - lastBirthday) / 86400000);
-            return { years, days };
         }
 
         function updateHeaderDate() {
@@ -1427,10 +1407,10 @@
             const { temp, rainProb, carWashScore, aqi } = weatherState;
             const aqiEl = document.getElementById('hdr-aqi');
             if (aqiEl) aqiEl.textContent = `🍃 ${aqi ?? '--'}`;
-            const icon = rainProb >= 50 ? '🌧️' : (rainProb >= 25 ? '⛅' : '☀️');
-            document.getElementById('hdr-temp').textContent = `${icon} ${temp}°`;
-            document.getElementById('hdr-rain').textContent = `☔ ${rainProb}%`;
-            document.getElementById('hdr-carwash').textContent = `🚗 ${carWashScore}점`;
+            const icon = rainProb == null ? '🌤️' : rainProb >= 50 ? '🌧️' : (rainProb >= 25 ? '⛅' : '☀️');
+            document.getElementById('hdr-temp').textContent = `${icon} ${temp ?? '--'}°`;
+            document.getElementById('hdr-rain').textContent = `☔ ${rainProb ?? '--'}%`;
+            document.getElementById('hdr-carwash').textContent = `🚗 ${carWashScore ?? '--'}점`;
             const tm = weatherState.dailyForecast && weatherState.dailyForecast[1];
             document.getElementById('hdr-tomorrow').textContent = `내일 ☔ ${tm ? tm.prob : '--'}%`;
         }
@@ -1452,11 +1432,11 @@
         const MARKET_STALE_MS = 60 * 60 * 1000;
         let marketRefreshing = false;
 
-        async function fetchWithTimeout(url, ms = 8000) {
+        async function fetchWithTimeout(url, ms = 8000, headers = undefined) {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), ms);
             try {
-                return await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+                return await fetch(url, { signal: ctrl.signal, cache: 'no-store', headers });
             } finally {
                 clearTimeout(t);
             }
@@ -1809,7 +1789,7 @@
         let neisSchoolCode = localStorage.getItem(STORAGE_KEYS.NEIS_SCHOOL) || '';
 
         function setMealSchool(schoolKey) {
-            if (!MEAL_SCHOOL_PRESETS[schoolKey] || schoolKey === selectedMealSchool) return;
+            if (!MEAL_SCHOOL_PRESETS[schoolKey] || schoolKey === selectedMealSchool) return Promise.resolve();
             selectedMealSchool = schoolKey;
             localStorage.setItem(MEAL_SCHOOL_KEY, schoolKey);
 
@@ -1850,38 +1830,43 @@
 
         async function resolveNeisSchoolCode() {
             if (neisSchoolCode) return neisSchoolCode;
+            const schoolName = NEIS_SCHOOL_NAME;   // 조회 도중 학교를 바꿔도 섞이지 않도록 고정
+            const fallbackCode = NEIS_FALLBACK_SCHOOL_CODE;
             for (const useKey of (neisApiKey ? [true, false] : [false])) {
                 try {
                     const res = await fetchWithTimeout(neisUrl('schoolInfo', {
                         ATPT_OFCDC_SC_CODE: NEIS_ATPT_CODE,
-                        SCHUL_NM: NEIS_SCHOOL_NAME
+                        SCHUL_NM: schoolName
                     }, useKey), 10000);
                     const data = await res.json();
                     const rows = data?.schoolInfo?.[1]?.row || [];
-                    const hit = rows.find(r => r.SCHUL_NM === NEIS_SCHOOL_NAME)
-                        || rows.find(r => (r.SCHUL_NM || '').includes(NEIS_SCHOOL_NAME))
-                        || rows[0];
+                    const hit = rows.find(r => r.SCHUL_NM === schoolName)
+                        || rows.find(r => (r.SCHUL_NM || '').includes(schoolName));
                     if (hit?.SD_SCHUL_CODE) {
+                        if (schoolName !== NEIS_SCHOOL_NAME) return hit.SD_SCHUL_CODE;
                         neisSchoolCode = hit.SD_SCHUL_CODE;
                         localStorage.setItem(STORAGE_KEYS.NEIS_SCHOOL, neisSchoolCode);
                         return neisSchoolCode;
                     }
                 } catch (e) { /* 다음 시도 */ }
             }
-            return NEIS_FALLBACK_SCHOOL_CODE || '';
+            return fallbackCode || '';
         }
 
         async function callNeisMeal(schoolCode, ymd, useKey, atpt = NEIS_ATPT_CODE) {
             if (!schoolCode) return { error: '학교코드를 찾지 못했습니다.' };
-            const target = neisUrl('mealServiceDietInfo', {
+            const mealParams = {
                 ATPT_OFCDC_SC_CODE: atpt,
                 SD_SCHUL_CODE: schoolCode,
                 MLSV_YMD: ymd
-            }, useKey);
+            };
+            const target = neisUrl('mealServiceDietInfo', mealParams, useKey);
+            // 외부 프록시에는 개인 인증키를 절대 보내지 않음
+            const publicTarget = neisUrl('mealServiceDietInfo', mealParams, false);
             const routes = [
                 target,
-                `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-                `https://corsproxy.io/?${encodeURIComponent(target)}`
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(publicTarget)}`,
+                `https://corsproxy.io/?${encodeURIComponent(publicTarget)}`
             ];
             let lastError = '';
             for (const url of routes) {
@@ -1904,11 +1889,13 @@
         let mealReqSeq = 0;
         async function fetchHyewonNeisMeal() {
             const mySeq = ++mealReqSeq;
+            const mealSchool = selectedMealSchool;
             const targetDate = getTargetMealDate();
             const yyyy = targetDate.getFullYear();
             const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
             const dd = String(targetDate.getDate()).padStart(2, '0');
             const ymd = `${yyyy}${mm}${dd}`;
+            const cacheKey = `${mealSchool}_${ymd}`;
             const days = ['일', '월', '화', '수', '목', '금', '토'];
 
             const labelEl = document.getElementById('meal-date-label');
@@ -1931,8 +1918,9 @@
             let lastError = '';
             try {
                 const primary = await resolveNeisSchoolCode();
+                if (mySeq !== mealReqSeq) return;
                 const codes = [primary];
-                if (primary !== NEIS_FALLBACK_SCHOOL_CODE) codes.push(NEIS_FALLBACK_SCHOOL_CODE);
+                if (NEIS_FALLBACK_SCHOOL_CODE && primary !== NEIS_FALLBACK_SCHOOL_CODE) codes.push(NEIS_FALLBACK_SCHOOL_CODE);
                 const keyModes = neisApiKey ? [true, false] : [false];
 
                 let emptyConfirmed = false;
@@ -1956,7 +1944,7 @@
                                 kcal: lunchRow.CAL_INFO || '',
                                 status: `${NEIS_SCHOOL_NAME} NEIS 연동`
                             };
-                            lunchCache[ymd] = currentLunchState;
+                            lunchCache[cacheKey] = currentLunchState;
                             localStorage.setItem(STORAGE_KEYS.LUNCH_CACHE, JSON.stringify(lunchCache));
                             renderLunchItems();
                             return;
@@ -1982,8 +1970,8 @@
             }
 
             if (mySeq !== mealReqSeq) return;
-            if (lunchCache[ymd]) {
-                currentLunchState = { ...lunchCache[ymd], status: '저장된 급식(오프라인)' };
+            if (lunchCache[cacheKey]) {
+                currentLunchState = { ...lunchCache[cacheKey], status: '저장된 급식(오프라인)' };
             } else {
                 currentLunchState = {
                     dateKey: ymd,
@@ -2004,7 +1992,7 @@
             const badgeEl = document.getElementById('lunch-status-badge');
             if (listEl) {
                 listEl.innerHTML = currentLunchState.dishes
-                    .map(d => `<li class="flex items-start gap-1.5 font-normal"><span class="text-[#e0702e] shrink-0">•</span><span class="break-keep">${d}</span></li>`)
+                    .map(d => `<li class="flex items-start gap-1.5 font-normal"><span class="text-[#e0702e] shrink-0">•</span><span class="break-keep">${memoEsc(d)}</span></li>`)
                     .join('');
             }
             if (badgeEl) {
@@ -2021,7 +2009,7 @@
                         <span class="text-[#a4461a] font-semibold">${NEIS_SCHOOL_NAME}</span> (서울특별시교육청 <code>B10</code>) 급식을 나이스(NEIS)에서 직접 조회합니다.<br>
                         호출량 제한 없이 안정적으로 쓰려면 개인 NEIS 인증키를 입력해 주세요. (비워두면 공개 샘플 모드로 호출)
                     </p>
-                    <input type="text" id="neis-key-input" value="${neisApiKey}" placeholder="NEIS Open API 인증키 입력 (선택사항)" class="w-full text-xs px-3 py-2 rounded-xl border border-dashed border-[#f2dccc] bg-white">
+                    <input type="text" id="neis-key-input" value="${memoEsc(neisApiKey)}" placeholder="NEIS Open API 인증키 입력 (선택사항)" class="w-full text-xs px-3 py-2 rounded-xl border border-dashed border-[#f2dccc] bg-white">
                     <div class="flex justify-end gap-2">
                         <button type="button" onclick="closeModal()" class="font-semibold px-3.5 py-1.5 rounded-full bg-slate-100 text-xs text-slate-600">닫기</button>
                         <button type="submit" class="font-semibold px-4 py-1.5 rounded-full bg-[#e0702e] text-xs text-white">저장 및 재조회</button>
@@ -2178,7 +2166,7 @@
                     const dayDate = new Date(monday); dayDate.setDate(monday.getDate() + col);
                     const dayHead = (isThisWeek && !isWeekendNow()) ? '' : `<div class="text-center font-semibold text-[12.5px] text-white bg-[#5856d6] rounded-lg py-0.5">${dayDate.getMonth() + 1}/${dayDate.getDate()}(${dayNames[col]}) 수업</div>`;
                     todayList.innerHTML = dayHead + (items.length
-                        ? items.map(x => `<div class="flex items-center gap-2 ${x.changed ? 'bg-[#fff4c7] border border-[#edc95b]' : 'bg-white border border-transparent'} rounded-xl px-2.5 py-2 shadow-sm"><span class="font-semibold text-[13.5px] ${x.changed ? 'text-[#9a6900]' : 'text-[#5856d6]'} shrink-0">${x.period}교시</span><span class="text-[15.5px] font-medium ${x.changed ? 'text-[#654900]' : 'text-[#1c1c1e]'} break-keep flex-1">${x.text || '공강'}</span>${x.changed ? '<span class="shrink-0 text-[10.5px] font-bold text-[#8a5b00] bg-[#ffe39a] rounded-full px-2 py-0.5">변경</span>' : ''}</div>`).join('')
+                        ? items.map(x => `<div class="flex items-center gap-2 ${x.changed ? 'bg-[#fff4c7] border border-[#edc95b]' : 'bg-white border border-transparent'} rounded-xl px-2.5 py-2 shadow-sm"><span class="font-semibold text-[13.5px] ${x.changed ? 'text-[#9a6900]' : 'text-[#5856d6]'} shrink-0">${x.period}교시</span><span class="text-[15.5px] font-medium ${x.changed ? 'text-[#654900]' : 'text-[#1c1c1e]'} break-keep flex-1">${memoEsc(x.text || '공강')}</span>${x.changed ? '<span class="shrink-0 text-[10.5px] font-bold text-[#8a5b00] bg-[#ffe39a] rounded-full px-2 py-0.5">변경</span>' : ''}</div>`).join('')
                         : `<div class="text-center text-[#6e6ce0] py-3 font-normal">${(isThisWeek && !isWeekendNow()) ? '오늘' : (isThisWeek ? '월요일' : '이 날')} 수업이 없어요 😊</div>`);
                 }
                 return;
@@ -2198,7 +2186,7 @@
                         const isNowCell = isTodayCol && pIdx === currentPeriod;
                         const parts = (cell || '').trim().split(/\s+/);
                         const inner = cell
-                            ? `<div class="bg-white rounded-lg px-0.5 py-1 shadow-sm ${isNowCell ? 'ring-2 ring-[#e0a526] bg-[#fbf6e8]' : ''}"><div class="font-medium text-[12.5px] text-[#1c1c1e] leading-tight">${parts[0]}</div>${parts.length > 1 ? `<div class="font-normal text-[11.5px] text-[#4a48c4] leading-tight">${parts.slice(1).join(' ')}</div>` : ''}</div>`
+                            ? `<div class="bg-white rounded-lg px-0.5 py-1 shadow-sm ${isNowCell ? 'ring-2 ring-[#e0a526] bg-[#fbf6e8]' : ''}"><div class="font-medium text-[12.5px] text-[#1c1c1e] leading-tight">${memoEsc(parts[0])}</div>${parts.length > 1 ? `<div class="font-normal text-[11.5px] text-[#4a48c4] leading-tight">${memoEsc(parts.slice(1).join(' '))}</div>` : ''}</div>`
                             : '<span class="text-purple-300/70"> </span>';
                         return `<td class="py-0.5 px-0.5 ${isTodayCol ? 'bg-[#eeeefa]/45' : 'bg-transparent'}">${inner}</td>`;
                     }).join('')}
@@ -2209,7 +2197,7 @@
         function editSingleTimetableCell(pIdx, dIdx) {
             const days = ['월', '화', '수', '목', '금'];
             const grid = getWeekTimetable();
-            const currentVal = (grid[pIdx][dIdx] || '').replace(/"/g, '&quot;');
+            const currentVal = memoEsc(grid[pIdx][dIdx] || '');
             const m = getWeekMonday();
             const dt = new Date(m); dt.setDate(m.getDate() + dIdx);
             const dateText = `${dt.getMonth() + 1}/${dt.getDate()}`;
@@ -2261,7 +2249,7 @@
                         주간 시간표를 1~7교시 순서대로 입력하거나, 표를 <span class="text-[#5856d6] font-semibold">그대로 복사해 붙여넣어</span> 주세요. (요일 머리글·교시 번호 열은 자동 제거)<br>
                         월~금 구분은 <span class="font-semibold">탭(Tab)</span> 또는 <span class="font-semibold">쉼표(,)</span>, 공강은 비워둡니다.
                     </div>
-                    <textarea id="bulk-tt-textarea" rows="8" placeholder="예시 (1교시 월~금):&#10;305 영어, , 305 영어, , &#10;..." class="w-full text-xs p-2.5 rounded-xl border border-dashed border-[#dcdcf3] bg-white font-mono">${currentText}</textarea>
+                    <textarea id="bulk-tt-textarea" rows="8" placeholder="예시 (1교시 월~금):&#10;305 영어, , 305 영어, , &#10;..." class="w-full text-xs p-2.5 rounded-xl border border-dashed border-[#dcdcf3] bg-white font-mono">${memoEsc(currentText)}</textarea>
                     <div class="flex flex-col gap-1 text-xs font-medium text-[#3f3d9e]">
                         <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="bulk-tt-scope" value="week" checked class="accent-[#5856d6]"><span>${rel}(${range})에만 적용</span></label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="bulk-tt-scope" value="base" class="accent-[#5856d6]"><span>기본 시간표로 저장 (따로 수정하지 않은 모든 주)</span></label>
@@ -2312,9 +2300,12 @@
                 rows = raw.split(/\r?\n/).map(line => line.includes(',') ? line.split(',') : line.split(/\s{2,}/));
             }
             rows = rows.map(r => r.map(c => c.replace(/\s+/g, ' ').trim()));
-            rows = rows.filter(r => r.length > 1 || (r[0] && r[0] !== ''));
+            // 중간의 빈 줄은 '공강 교시'이므로 유지하고, 맨 끝의 빈 줄만 제거
+            const isBlankRow = r => r.every(c => !c);
+            while (rows.length && isBlankRow(rows[rows.length - 1])) rows.pop();
             rows = rows.filter(r => !(['월', '화', '수', '목', '금'].every(d => r.some(c => c === d || c === d + '요일'))));
-            const hasPeriodCol = rows.length > 0 && rows.every(r => /^\d{1,2}\s*(교시)?$/.test(r[0] || '') && r.length >= 6);
+            const filledRows = rows.filter(r => !isBlankRow(r));
+            const hasPeriodCol = filledRows.length > 0 && filledRows.every(r => /^\d{1,2}\s*(교시)?$/.test(r[0] || '') && r.length >= 6);
             if (hasPeriodCol) rows = rows.map(r => r.slice(1));
             const grid = createEmptyTimetable();
             rows.slice(0, 7).forEach((r, rIdx) => {
@@ -2347,7 +2338,11 @@
 
         function clearAllTimetable() {
             const scope = getBulkScope();
+            const what = scope === 'base' ? '기본 시간표' : `${getWeekLabel().range} 시간표`;
+            if (!confirm(`${what}를 모두 비울까요? 되돌릴 수 없어요.`)) return;
             if (scope === 'base') {
+                delete timetableWeeks[getWeekKey()];
+                persistTimetableWeeks();
                 timetableData = createEmptyTimetable();
                 localStorage.setItem(STORAGE_KEYS.TIMETABLE, JSON.stringify(timetableData));
             } else {
@@ -2420,7 +2415,7 @@
                 return `
                     <div class="${isPast ? 'hidden sm:flex' : 'flex'} bg-white/90 rounded-xl px-2 py-1.5 border border-dashed ${isToday ? 'border-[#f1d3db] bg-[#fbebef]/80' : 'border-sky-200'} items-center gap-1.5">
                         <span class="font-semibold text-[12px] px-1.5 py-0.5 rounded-full shrink-0 tabular-nums ${badgeStyle}">${dateLabel}</span>
-                        <span class="text-[13.5px] sm:text-[13px] ${isToday ? 'font-medium text-[#a3284a]' : 'font-normal text-[#1c1c1e]'} ${isSmall ? 'leading-snug' : 'truncate'}" title="${ev.title}">${ev.title}</span>
+                        <span class="text-[13.5px] sm:text-[13px] ${isToday ? 'font-medium text-[#a3284a]' : 'font-normal text-[#1c1c1e]'} ${isSmall ? 'leading-snug' : 'truncate'}" title="${memoEsc(ev.title)}">${memoEsc(ev.title)}</span>
                     </div>
                 `;
             }).join('');
@@ -2492,7 +2487,7 @@
                 <li class="bg-white/90 rounded-xl px-2 py-1 sm:py-1.5 border border-dashed ${t.done ? 'border-slate-200 opacity-70' : 'border-emerald-300'} flex items-center justify-between gap-1">
                     <label class="flex items-center gap-1.5 flex-1 min-w-0 cursor-pointer">
                         <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoDone(${t.id})" class="w-3.5 h-3.5 accent-[#248a3d] shrink-0">
-                        <span class="text-[14px] sm:text-[13px] truncate ${t.done ? 'line-through font-normal text-slate-400' : 'font-medium text-[#1c1c1e]'}">${t.text}</span>
+                        <span class="text-[14px] sm:text-[13px] truncate ${t.done ? 'line-through font-normal text-slate-400' : 'font-medium text-[#1c1c1e]'}">${memoEsc(t.text)}</span>
                     </label>
                     <button onclick="toggleTodoDaily(${t.id})" class="hidden sm:inline-block font-semibold text-[11.5px] px-2 py-0.5 rounded-full shrink-0 ${t.daily ? 'bg-[#e7f4ea] text-[#1e7a38]' : 'bg-slate-100 text-slate-500'}">
                         ${t.daily ? '매일' : '1회'}
@@ -2524,7 +2519,7 @@
             const back = fromExpanded ? "openExpandModal('todo')" : 'closeModal()';
             const html = `
                 <form onsubmit="saveEditedTodo(event, ${id}, ${fromExpanded})" class="space-y-3">
-                    <input type="text" id="edit-todo-text" value="${todo.text.replace(/"/g,'&quot;')}" class="w-full text-sm px-3 py-2 rounded-xl border border-dashed border-[#d3e8da] bg-white" required>
+                    <input type="text" id="edit-todo-text" value="${memoEsc(todo.text)}" class="w-full text-sm px-3 py-2 rounded-xl border border-dashed border-[#d3e8da] bg-white" required>
                     <label class="flex items-center gap-2 text-xs font-medium text-[#248a3d] cursor-pointer">
                         <input type="checkbox" id="edit-todo-daily" ${todo.daily ? 'checked' : ''} class="w-4 h-4 accent-[#248a3d]">
                         <span>매일 반복</span>
@@ -2615,8 +2610,8 @@
                 <div class="bg-white/90 rounded-lg px-2 py-[2px] sm:py-[3px] border border-dashed border-rose-200 flex items-center justify-between gap-1 leading-tight">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
-                            <span class="hidden sm:inline-block font-semibold text-[11px] px-1.5 py-0 rounded bg-rose-50 text-rose-600 border border-rose-200 shrink-0 leading-snug">${item.platform}</span>
-                            <span class="text-[13.5px] sm:text-[13px] font-medium text-[#1c1c1e] truncate leading-tight">${item.title}</span>
+                            <span class="hidden sm:inline-block font-semibold text-[11px] px-1.5 py-0 rounded bg-rose-50 text-rose-600 border border-rose-200 shrink-0 leading-snug">${memoEsc(item.platform)}</span>
+                            <span class="text-[13.5px] sm:text-[13px] font-medium text-[#1c1c1e] truncate leading-tight">${memoEsc(item.title)}</span>
                         </div>
                     </div>
                     <button onclick="cycleOttStatus(${item.id})" class="hidden sm:inline-block font-semibold text-[11px] px-2 py-0 rounded-full shrink-0 leading-snug ${OTT_BADGE_COLORS[item.status] || 'bg-slate-100'}">
@@ -2684,17 +2679,17 @@
         }
 
         // =========================================================================
-        // 9-2. OTT 서비스별 순위(넷플릭스·쿠팡플레이·디즈니+·애플TV, 한국 기준 FlixPatrol)
+        // 9-2. OTT 서비스별 순위 (넷플릭스·쿠팡플레이: 공식 주간 순위 / 디즈니+·애플TV: TMDB 인기작)
         //      + 스와이프 전환 카드: 넷플릭스 → 쿠팡플레이 → 디즈니+ → 애플TV → 야구 순위
         // =========================================================================
         const OTT_SERVICES = [
-            { key: 'netflix', label: '넷플릭스',  url: 'https://flixpatrol.com/top10/netflix/south-korea/' },
-            { key: 'coupang', label: '쿠팡플레이', url: 'https://flixpatrol.com/top10/coupang-play/south-korea/', officialUrl: 'https://www.coupangplay.com/catalog' },
-            { key: 'disney',  label: '디즈니+',   url: 'https://flixpatrol.com/top10/disney/south-korea/' },
-            { key: 'apple',   label: '애플TV',    url: 'https://flixpatrol.com/top10/apple-tv/south-korea/' }
+            { key: 'netflix', label: '넷플릭스',  url: 'https://www.netflix.com/tudum/top10/south-korea/tv', linkLabel: '넷플릭스 공식 TOP 10' },
+            { key: 'coupang', label: '쿠팡플레이', url: 'https://www.coupangplay.com/catalog', linkLabel: '쿠팡플레이 공식 카탈로그' },
+            { key: 'disney',  label: '디즈니+',   url: 'https://flixpatrol.com/top10/disney/south-korea/', linkLabel: '디즈니+ FlixPatrol 순위' },
+            { key: 'apple',   label: '애플TV',    url: 'https://flixpatrol.com/top10/apple-tv/south-korea/', linkLabel: '애플TV FlixPatrol 순위' }
         ];
         const RANK_PAGES = [...OTT_SERVICES.map(x => x.key), 'kbo'];
-        const OTT_RANK_CACHE_KEY = 'eunwoo_dash_ott_rank_v3';
+        const OTT_RANK_CACHE_KEY = 'eunwoo_dash_ott_rank_v4';
         let ottRanks = (() => { try { return JSON.parse(localStorage.getItem(OTT_RANK_CACHE_KEY)) || {}; } catch (e) { return {}; } })();
         const ottRefreshing = {};
         const ottSecIdx = {};
@@ -2764,19 +2759,16 @@
             const pages = rankPagesInSwipeOrder();
             const currentIndex = pages.indexOf(currentRankPage);
             const nextIndex = (currentIndex + dir + pages.length) % pages.length;
-            currentRankPage = pages[nextIndex];
+            setRankPage(pages[nextIndex], dir > 0 ? 'l' : 'r');   // 뒤쪽 카드도 함께 이동 + 새 순위 조회
             openExpandModal(currentRankPage === 'kbo' ? 'kbo' : 'ottrank');
         }
 
         function saveRankOrder(value) {
             rankOrder = String(value).split(',');
             localStorage.setItem(RANK_ORDER_KEY, JSON.stringify(rankOrder));
-            if (rankOrder[0] === 'kbo') {
-                currentRankPage = 'kbo';
-            } else if (!isOttPage(currentRankPage)) {
-                currentRankPage = 'netflix';
-            }
-            renderRankDots();
+            if (rankOrder[0] === 'kbo') setRankPage('kbo');
+            else if (!isOttPage(currentRankPage)) setRankPage('netflix');
+            else renderRankDots();
             showToast('순위 스와이프 순서를 저장했어요!');
             openExpandModal(currentRankPage === 'kbo' ? 'kbo' : 'ottrank');
         }
@@ -2798,73 +2790,16 @@
             openExpandModal(isOttPage(currentRankPage) ? 'ottrank' : 'kbo');
         }
 
-        // ----- FlixPatrol 파싱 (HTML / 마크다운 텍스트 둘 다 대응) -----
-        const OTT_SEC_NAMES = { overall: '종합', 'tv shows': 'TV 프로그램', movies: '영화' };
-        function ottSecName(text) {
-            const m = String(text || '').match(/TOP\s*10\s+(Overall|TV Shows|Movies|Kids Movies|Kids TV Shows)/i);
-            if (!m) return null;
-            return OTT_SEC_NAMES[m[1].toLowerCase()] || 'SKIP';
-        }
+        const isOttOfficial = (key) => !!ottRanks[key]?.official;
 
-        function parseFlixPatrol(raw) {
-            const sections = [];
-            let cur = null, last = 0, stopped = false;
-            const startSec = (name) => { cur = { name, items: [] }; sections.push(cur); last = 0; };
-            const addItem = (rank, title, url) => {
-                title = String(title || '').replace(/\s+/g, ' ').trim();
-                if (!title || stopped) return;
-                if (!cur || rank <= last) startSec(cur && cur.name === '__pending' ? '종합' : `목록 ${sections.length + 1}`);
-                if (cur.name === 'SKIP') { last = rank; return; }
-                if (cur.items.length >= 25) return;
-                cur.items.push({ rank, title, url: url || '' });
-                last = rank;
-            };
-            const fixPending = () => {
-                // 제목을 못 읽은 구간은 순서대로 이름 붙이기: 종합 → TV → 영화
-                const order = ['종합', 'TV 프로그램', '영화'];
-                let n = 0;
-                sections.forEach(sec => { if (/^목록|^__pending/.test(sec.name)) sec.name = order[n++] || sec.name; });
-            };
-
-            if (/<(tr|table|html)[\s>]/i.test(raw)) {
-                const doc = new DOMParser().parseFromString(raw, 'text/html');
-                doc.querySelectorAll('h1,h2,h3,h4,h5,h6,tr').forEach(el => {
-                    if (el.tagName === 'TR') {
-                        const rk = (el.querySelector('td')?.textContent || '').trim().match(/^(\d{1,2})\.$/);
-                        if (!rk) return;
-                        const a = [...el.querySelectorAll('a[href*="/title/"]')].find(x => x.textContent.trim());
-                        if (!a) return;
-                        const href = a.getAttribute('href') || '';
-                        addItem(Number(rk[1]), a.textContent, href.startsWith('http') ? href : 'https://flixpatrol.com' + href);
-                    } else {
-                        const t = el.textContent || '';
-                        if (/by day/i.test(t)) { stopped = true; return; }
-                        const n = ottSecName(t);
-                        if (n) startSec(n);
-                    }
-                });
-            } else {
-                String(raw).split(/\r?\n/).forEach(line => {
-                    if (/by day/i.test(line)) { stopped = true; return; }
-                    const n = ottSecName(line);
-                    if (n && !/\[[^\]]+\]\(https?:\/\/flixpatrol\.com\/title\//.test(line)) { startSec(n); return; }
-                    const rk = line.match(/^[\s|>*-]*(\d{1,2})\.(?!\d)/);
-                    if (!rk) return;
-                    const re = /\[([^\]\[]+)\]\((https?:\/\/flixpatrol\.com\/title\/[^)\s]+)/g;
-                    let m, hit = null;
-                    while ((m = re.exec(line))) { if (!m[1].startsWith('!')) { hit = m; break; } }
-                    if (hit) addItem(Number(rk[1]), hit[1], hit[2]);
-                });
-            }
-            fixPending();
-            const out = sections.filter(x => x.name !== 'SKIP' && x.items.length >= 3);
-            return out.length ? out : null;
+        function safeUrl(url, fallback = '#') {
+            return memoEsc(/^https?:\/\//i.test(url || '') ? url : fallback);
         }
 
         // ----- TMDB(공식 API, 브라우저에서 직접 호출 가능): 서비스별 한국 인기순 -----
         const TMDB_KEY_STORAGE = 'eunwoo_dash_tmdb_key_v1';
-        const TMDB_DEFAULT_KEY = '4a53a12824131d8258b30131919eefb6';   // 기본 내장 키(설정에서 변경하면 그 키를 우선 사용)
-        let tmdbKey = (localStorage.getItem(TMDB_KEY_STORAGE) || '').trim() || TMDB_DEFAULT_KEY;
+        // 공개 저장소에 키를 남기지 않도록 기본 키는 넣지 않음 → 앱의 'TMDB 키 등록'에서 기기마다 한 번 입력
+        let tmdbKey = (localStorage.getItem(TMDB_KEY_STORAGE) || '').trim();
         const TMDB_PROVIDER_MATCHERS = {
             netflix: /netflix/i,
             coupang: /coupang|쿠팡/i,
@@ -2920,90 +2855,87 @@
             return secs.length ? secs : null;
         }
 
-        // ----- 보조: FlixPatrol 페이지를 공개 프록시로 읽기 (자주 막힘) -----
-        async function fetchFlixPatrolSections(svc) {
-            const target = svc.url;
-            const enc = encodeURIComponent(target);
-            const routes = [
-                { url: `https://api.allorigins.win/raw?url=${enc}&_=${Date.now()}` },
-                { url: `https://r.jina.ai/${target}` },
-                { url: `https://corsproxy.io/?url=${enc}` },
-                { url: `https://api.codetabs.com/v1/proxy?quest=${target}` }
-            ];
-            for (const r of routes) {
-                try {
-                    const res = await fetchWithTimeout(r.url, 6000);
-                    if (!res.ok) continue;
-                    const sections = parseFlixPatrol(await res.text());
-                    if (sections) return sections;
-                } catch (e) { /* 다음 경로 시도 */ }
-            }
-            return null;
+        // ----- 공식 순위 페이지를 텍스트로 변환해 주는 공개 서비스 -----
+        async function fetchReadable(target, headers) {
+            const res = await fetchWithTimeout(`https://r.jina.ai/${target}`, 15000, headers);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.text();
         }
 
-        // ----- 쿠팡플레이 공식 카탈로그의 '이번 주 TOP 20' 우선 수집 -----
+        // 1위부터 빠짐없이 이어질 때만 올바른 순위표로 인정
+        function isCompleteRank(items, min) {
+            return items.length >= min && items.every((x, i) => x.rank === i + 1);
+        }
+
+        // ----- 넷플릭스 공식 주간 TOP 10 (netflix.com/tudum/top10) -----
+        function parseNetflixTop10(raw, url) {
+            const items = [];
+            const re = /^\|\s*(\d{2})\s*(?:!\[[^\]]*\]\([^)]*\))?\s*(.+?)\s*\|\s*\d+\s*\|\s*$/gm;
+            let m;
+            while ((m = re.exec(raw))) items.push({ rank: Number(m[1]), title: m[2].trim(), url });
+            const wk = raw.match(/(\d{1,2}\/\d{1,2})\/\d{2}\s*-\s*(\d{1,2}\/\d{1,2})\/\d{2}/);
+            return isCompleteRank(items, 10) ? { items: items.slice(0, 10), week: wk ? `${wk[1]}~${wk[2]}` : '' } : null;
+        }
+
+        // 공식 페이지는 영문 제목만 제공 → 확실히 일치하는 작품만 한글 제목으로 바꾸고, 애매하면 영문 유지
+        async function koreanTitle(title, kind) {
+            if (!tmdbKey) return title;
+            const m = title.match(/^(.*?)(?::\s*(Limited Series|(?:Season|Part)\s*\d.*))?$/i);
+            const base = m[1].trim();
+            const season = (m[2] || '').match(/^Season\s*(\d+)$/i);
+            const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            try {
+                const d = await tmdbGet('search/' + kind, { query: base, language: 'en-US' });
+                const exact = (d.results || []).filter(x => norm(x.name || x.title) === norm(base))
+                    .sort((a, b) => b.popularity - a.popularity);
+                const top = exact[0];
+                if (!top) return title;
+                const isKo = top.original_language === 'ko';
+                const sure = exact.length === 1 ? (isKo || top.popularity >= 10)
+                    : (top.popularity >= 10 && top.popularity >= exact[1].popularity * 4);
+                if (!sure) return title;
+                let ko = isKo ? (top.original_name || top.original_title) : '';
+                if (!ko) { const k = await tmdbGet(`${kind}/${top.id}`); ko = k.name || k.title; }
+                if (!ko) return title;
+                return season && Number(season[1]) > 1 ? `${ko} 시즌 ${season[1]}` : ko;
+            } catch (e) { return title; }
+        }
+
+        async function fetchNetflixOfficialSections() {
+            const pages = [
+                { name: 'TV 프로그램', kind: 'tv', url: 'https://www.netflix.com/tudum/top10/south-korea/tv' },
+                { name: '영화', kind: 'movie', url: 'https://www.netflix.com/tudum/top10/south-korea' }
+            ];
+            const got = await Promise.all(pages.map(async p => {
+                try {
+                    const parsed = parseNetflixTop10(await fetchReadable(p.url), p.url);
+                    if (!parsed) return null;
+                    const items = await Promise.all(parsed.items.map(async x => ({ ...x, title: await koreanTitle(x.title, p.kind) })));
+                    return { name: p.name, items, week: parsed.week };
+                } catch (e) { return null; }
+            }));
+            const sections = got.filter(Boolean);
+            return sections.length ? { sections, week: sections[0].week } : null;
+        }
+
+        // ----- 쿠팡플레이 공식 카탈로그의 '이번 주 TOP 20' -----
         function parseCoupangOfficial(raw) {
-            const doc = new DOMParser().parseFromString(String(raw || ''), 'text/html');
-            const headings = [...doc.querySelectorAll('h1,h2,h3,h4,[role="heading"]')];
-            const heading = headings.find(el => /이번\s*주\s*TOP\s*20/i.test(el.textContent || ''));
-            if (heading) {
-                let node = heading;
-                for (let depth = 0; depth < 7 && node; depth++, node = node.parentElement) {
-                    const anchors = [...node.querySelectorAll('a[href]')];
-                    if (anchors.length >= 10 && anchors.length <= 35) {
-                        const items = [];
-                        anchors.forEach(a => {
-                            const img = a.querySelector('img');
-                            let title = (img?.alt || a.getAttribute('aria-label') || a.textContent || '')
-                                .replace(/\s+/g, ' ').trim();
-                            title = title.replace(/^(?:시리즈|영화)\s*/, '').trim();
-                            if (!title || /^(더보기|전체보기|이번 주 TOP 20)$/i.test(title)) return;
-                            const href = a.href || '';
-                            if (items.some(x => x.title === title)) return;
-                            items.push({ rank: items.length + 1, title, url: href.startsWith('http') ? href : 'https://www.coupangplay.com/catalog' });
-                        });
-                        if (items.length >= 8) return [{ name: '이번 주 TOP 20', items: items.slice(0, 20) }];
-                    }
-                }
-            }
-            // 일부 프록시는 페이지를 텍스트/마크다운으로 반환하므로 numbered list도 지원
-            const text = String(raw || '').replace(/<[^>]+>/g, '\n').replace(/&nbsp;/g, ' ');
-            const start = text.search(/이번\s*주\s*TOP\s*20/i);
-            if (start >= 0) {
-                const block = text.slice(start, start + 12000);
-                const next = block.search(/새로\s*올라온\s*콘텐츠/i);
-                const section = next > 0 ? block.slice(0, next) : block;
-                const items = [];
-                const re = /^\s*(\d{1,2})[.)]?\s+(.+?)\s*$/gm;
-                let m;
-                while ((m = re.exec(section))) {
-                    const rank = Number(m[1]);
-                    let title = m[2].replace(/\[[^\]]+\]\(([^)]+)\)/g, '$&').replace(/\s+(?:시리즈|영화)\s*$/i, '').trim();
-                    if (rank >= 1 && rank <= 20 && title && !/TOP\s*20/i.test(title))
-                        items.push({ rank, title, url: 'https://www.coupangplay.com/catalog' });
-                }
-                if (items.length >= 8) return [{ name: '이번 주 TOP 20', items: items.slice(0, 20) }];
-            }
-            return null;
+            const text = String(raw || '');
+            const start = text.search(/^#+\s*(?:이번\s*주|This Week's)\s*TOP\s*20/im);
+            if (start < 0) return null;
+            const block = text.slice(start);
+            const next = block.slice(3).search(/^#+\s/m);
+            const section = next > 0 ? block.slice(0, next + 3) : block;
+            const items = [];
+            const re = /\[(\d{1,2})\s+([^\[\]]+?)\s*!\[[^\]]*\]\([^)]*\)[^\[\]]*\]\((https?:\/\/[^)\s]+)\)/g;
+            let m;
+            while ((m = re.exec(section))) items.push({ rank: Number(m[1]), title: m[2].trim(), url: m[3] });
+            return isCompleteRank(items, 10) ? [{ name: '이번 주', items: items.slice(0, 20) }] : null;
         }
 
         async function fetchCoupangOfficialSections() {
-            const target = 'https://www.coupangplay.com/catalog';
-            const enc = encodeURIComponent(target);
-            const routes = [
-                `https://r.jina.ai/${target}`,
-                `https://api.allorigins.win/raw?url=${enc}&_=${Date.now()}`,
-                `https://corsproxy.io/?url=${enc}`
-            ];
-            for (const url of routes) {
-                try {
-                    const res = await fetchWithTimeout(url, 7000);
-                    if (!res.ok) continue;
-                    const sections = parseCoupangOfficial(await res.text());
-                    if (sections) return sections;
-                } catch (e) { /* 다음 공개 경로 시도 */ }
-            }
-            return null;
+            try { return parseCoupangOfficial(await fetchReadable('https://www.coupangplay.com/ko/catalog')); }
+            catch (e) { return null; }
         }
 
         async function fetchOttRanking(key, manual = false, force = false) {
@@ -3015,38 +2947,38 @@
             ottRefreshing[key] = true;
             ottError[key] = '';
             renderOttRanking();
-            let sections = null, source = '';
+            let sections = null, source = '', official = false;
             try {
-                // 쿠팡플레이는 자체 카탈로그의 주간 TOP 20을 가장 먼저 시도
-                if (key === 'coupang') {
+                // 공식 순위를 공개하는 서비스는 공식 자료를 먼저 사용
+                if (key === 'netflix') {
+                    const nf = await fetchNetflixOfficialSections();
+                    if (nf) { sections = nf.sections; source = `넷플릭스 공식 주간 순위${nf.week ? ` (${nf.week})` : ''}`; }
+                } else if (key === 'coupang') {
                     sections = await fetchCoupangOfficialSections();
-                    if (sections) source = '쿠팡플레이 공식 주간 TOP 20';
+                    if (sections) source = '쿠팡플레이 공식 주간 순위';
                 }
-                // 나머지 OTT 및 쿠팡플레이의 공식 데이터 수집 실패 시 FlixPatrol
-                if (!sections) {
-                    sections = await fetchFlixPatrolSections(svc);
-                    if (sections) source = 'FlixPatrol 공식 TOP 10 기반';
-                }
+                official = !!sections;
                 // 마지막 보조 수단: TMDB 화제성(실제 시청 순위가 아님)
                 if (!sections && tmdbKey) {
                     try {
                         sections = await fetchTmdbSections(key);
-                        if (sections) source = 'TMDB 화제성(보조)';
+                        if (sections) source = 'TMDB 인기작 · 시청 순위 아님';
                     } catch (e) {
                         ottError[key] = e.code === 401 ? 'TMDB 키를 확인해 주세요' :
                             (e.message === 'provider_missing' ? 'TMDB에서 한국 서비스 제공자 확인 불가' : 'TMDB 보조 조회 실패');
                     }
                 }
                 if (sections) ottError[key] = '';
-                else if (!ottError[key]) ottError[key] = '공식 순위 자료를 불러오지 못했어요';
+                else if (!ottError[key]) ottError[key] = tmdbKey ? '순위 자료를 불러오지 못했어요' : 'TMDB 키를 등록하면 인기작을 볼 수 있어요';
             } finally {
                 ottRefreshing[key] = false;
             }
             if (sections) {
-                ottRanks[key] = { sections, updatedAt: Date.now(), source };
+                ottRanks[key] = { sections, updatedAt: Date.now(), source, official };
                 try { localStorage.setItem(OTT_RANK_CACHE_KEY, JSON.stringify(ottRanks)); } catch (e) { /* 저장 실패 무시 */ }
             }
             renderOttRanking();
+            if (modalKind === 'ottrank' && currentRankPage === key) openExpandModal('ottrank');
             if (manual) showToast(sections ? `${svc.label} 순위 갱신 완료!` : `${svc.label} 순위 조회에 실패했어요. ${tmdbKey ? '' : 'TMDB 키를 등록하면 안정적이에요.'}`);
             return sections;
         }
@@ -3055,7 +2987,7 @@
             openModal('🔑 TMDB 키 설정', `
                 <form onsubmit="saveTmdbKey(event)" class="space-y-3">
                     <p class="text-xs font-normal text-[#48484a] leading-relaxed">
-                        OTT 순위는 영화·드라마 공식 데이터 사이트 <span class="font-semibold text-[#a8700f]">TMDB</span>에서 가져옵니다(무료).<br>
+                        디즈니+·애플TV 인기작과 넷플릭스 한글 제목은 영화·드라마 데이터 사이트 <span class="font-semibold text-[#a8700f]">TMDB</span>에서 가져옵니다(무료).<br>
                         <span class="font-semibold">1)</span> themoviedb.org 가입 → <span class="font-semibold">2)</span> 설정 → API → "API 키(v3)" 발급 → <span class="font-semibold">3)</span> 아래에 붙여넣기<br>
                         <span class="text-slate-500">("API 읽기 액세스 토큰"도 사용 가능)</span>
                     </p>
@@ -3134,10 +3066,11 @@
             }
             const idx = (ottSecIdx[key] || 0) % secs.length;
             const sec = secs[idx];
-            if (cap) cap.textContent = secs.length > 1 ? `${sec.name} TOP 10 ⇄` : `${sec.name} TOP 10`;
+            const official = isOttOfficial(key);
+            if (cap) cap.textContent = `${sec.name} ${official ? 'TOP 10' : '인기작'}${secs.length > 1 ? ' ⇄' : ''}`;
             mini.innerHTML = sec.items.slice(0, 10).map((t, i) => `
                 <div class="flex-1 min-h-0 grid grid-cols-[24px_minmax(0,1fr)] items-center gap-1 px-1.5 py-0">
-                    <span class="font-semibold text-[12px] leading-none ${i < 3 ? 'text-[#d63a62]' : 'text-[#8a5d0b]'} text-center tabular-nums">${i + 1}</span>
+                    <span class="font-semibold text-[12px] leading-none ${i < 3 ? 'text-[#d63a62]' : 'text-[#8a5d0b]'} text-center tabular-nums">${official ? t.rank : '·'}</span>
                     <span class="text-[12.5px] leading-none ${i < 3 ? 'font-semibold' : 'font-normal'} text-[#1c1c1e] truncate">${memoEsc(t.title)}</span>
                 </div>
             `).join('');
@@ -3145,24 +3078,24 @@
 
         function openOttRankExpanded() {
             const key = isOttPage(currentRankPage) ? currentRankPage : 'netflix';
-            currentRankPage = key;
-            renderRankDots();
+            if (currentRankPage !== key) setRankPage(key);
+            const official = isOttOfficial(key);
             const svc = ottService(key);
             const secs = ottSectionsOf(key);
-            openModal(`🎬 ${svc.label} 순위`, `
+            openModal(`🎬 ${svc.label} ${official ? '순위' : '인기작'}`, `
                 <div class="space-y-3">
                     ${rankOrderSettingHtml()}
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-normal text-slate-500 min-w-0 break-keep">${ottStatusText(key)}</p>
-                        <button onclick="fetchOttRanking('${key}', true, true).then(() => openExpandModal('ottrank'))" class="font-semibold text-xs px-3 py-1 rounded-full bg-[#c88a14] text-white shrink-0">🔄 지금 갱신</button>
+                        <button onclick="fetchOttRanking('${key}', true, true)" class="font-semibold text-xs px-3 py-1 rounded-full bg-[#c88a14] text-white shrink-0">🔄 지금 갱신</button>
                     </div>
                     ${secs.length ? secs.map(sec => `
                         <div>
-                            <p class="font-semibold text-[13px] text-[#8a5d0b] mb-1">${sec.name} TOP ${sec.items.length}</p>
+                            <p class="font-semibold text-[13px] text-[#8a5d0b] mb-1">${sec.name} ${official ? `TOP ${sec.items.length}` : '인기작'}</p>
                             <div class="bg-white rounded-xl overflow-hidden divide-y divide-dashed divide-amber-100">
                                 ${sec.items.map((t, i) => `
-                                    <a href="${t.url || svc.url}" target="_blank" rel="noopener noreferrer" class="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 px-3 py-2">
-                                        <span class="font-semibold text-sm text-center tabular-nums ${i < 3 ? 'text-[#d63a62]' : 'text-[#8a5d0b]'}">${i + 1}</span>
+                                    <a href="${safeUrl(t.url, svc.url)}" target="_blank" rel="noopener noreferrer" class="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-2 px-3 py-2">
+                                        <span class="font-semibold text-sm text-center tabular-nums ${i < 3 ? 'text-[#d63a62]' : 'text-[#8a5d0b]'}">${official ? t.rank : '·'}</span>
                                         <span class="font-medium text-[15px] text-[#1c1c1e] break-keep">${memoEsc(t.title)}</span>
                                     </a>
                                 `).join('')}
@@ -3170,17 +3103,17 @@
                         </div>
                     `).join('') : `<p class="text-sm font-normal text-slate-400 text-center py-6">아직 불러온 순위가 없어요.</p>`}
                     <p class="text-[11px] font-normal text-slate-400 text-center break-keep">${
-                        ottRanks[key]?.source === 'TMDB 화제성(보조)'
-                            ? 'TMDB의 작품 인기도 기준 보조 목록입니다. OTT의 실제 시청 순위가 아닙니다.'
-                            : ottRanks[key]?.source === '쿠팡플레이 공식 주간 TOP 20'
-                                ? '쿠팡플레이 카탈로그에 공개된 주간 TOP 20입니다. 일간 순위와 집계 기간이 다릅니다.'
-                                : 'FlixPatrol이 각 플랫폼의 한국 TOP 10 차트를 수집한 자료입니다. 실제 시청량 수치는 공개되지 않습니다.'
+                        !secs.length ? '공식 순위를 공개하지 않는 서비스는 TMDB 인기작으로 대신 보여줘요.'
+                            : !official ? 'TMDB의 작품 인기도 목록입니다. OTT의 실제 시청 순위가 아닙니다.'
+                            : key === 'coupang' ? '쿠팡플레이 카탈로그에 공개된 주간 TOP 20입니다. 일간 순위와 다릅니다.'
+                            : '넷플릭스가 매주 발표하는 한국 주간 TOP 10입니다. 앱의 "오늘의 TOP 10"과 다르며, 한글 제목이 확실하지 않은 작품은 영문으로 표시합니다.'
                     }</p>
-                    <a href="${key === 'coupang' ? (svc.officialUrl || svc.url) : svc.url}" target="_blank" rel="noopener noreferrer" class="block text-center font-semibold text-xs py-2.5 rounded-full bg-white text-[#a8700f] border border-dashed border-[#eee1bb]">${key === 'coupang' ? '쿠팡플레이 공식 카탈로그' : svc.label + ' FlixPatrol 순위'} 보기 ↗</a>
+                    <a href="${svc.url}" target="_blank" rel="noopener noreferrer" class="block text-center font-semibold text-xs py-2.5 rounded-full bg-white text-[#a8700f] border border-dashed border-[#eee1bb]">${svc.linkLabel} 보기 ↗</a>
                     <button onclick="openTmdbKeyModal()" class="w-full font-semibold text-xs py-2 rounded-full bg-[#fbf6e8] text-[#7a520c]">🔑 TMDB 키 ${tmdbKey ? '변경' : '등록'}</button>
                 </div>
             `);
             setModalSwipeAction('rank');
+            modalKind = currentRankPage === 'kbo' ? 'kbo' : 'ottrank';
         }
 
         // =========================================================================
@@ -3276,22 +3209,19 @@
             if (kst && manual) kst.textContent = '순위 불러오는 중...';
             const target = 'https://www.koreabaseball.com/Record/TeamRank/TeamRankDaily.aspx';
             const enc = encodeURIComponent(target);
-            // 공식 사이트는 CORS를 막으므로 여러 공개 프록시를 차례로 시도
+            // 공식 사이트는 CORS를 막으므로 공개 중계 서비스를 차례로 시도
             const routes = [
-                { url: `https://api.allorigins.win/get?url=${enc}&_=${Date.now()}`, json: true },
+                { url: `https://r.jina.ai/${target}`, headers: { 'X-Return-Format': 'html' }, ms: 15000 },
                 { url: `https://api.allorigins.win/raw?url=${enc}&_=${Date.now()}` },
-                { url: `https://api.codetabs.com/v1/proxy?quest=${target}` },
-                { url: `https://corsproxy.io/?url=${enc}` },
-                { url: `https://thingproxy.freeboard.io/fetch/${target}` },
-                { url: target }
+                { url: `https://api.codetabs.com/v1/proxy?quest=${target}` }
             ];
             let result = null, via = '';
             try {
                 for (const r of routes) {
                     try {
-                        const res = await fetchWithTimeout(r.url, 9000);
+                        const res = await fetchWithTimeout(r.url, r.ms || 9000, r.headers);
                         if (!res.ok) continue;
-                        const html = r.json ? ((await res.json())?.contents || '') : await res.text();
+                        const html = await res.text();
                         const parsed = parseKboHtml(html);
                         if (parsed) { result = parsed; via = new URL(r.url).hostname; break; }
                     } catch (e) { /* 다음 경로 시도 */ }
@@ -3330,15 +3260,9 @@
             return [...list].sort((a, b) => (a.rank && b.rank) ? (a.rank - b.rank) : (parseFloat(b.pct) - parseFloat(a.pct)));
         }
 
+        // KBO는 최근 10경기의 '합계'만 제공(경기별 순서는 없음) → 합계를 그대로 표시
         function recentFiveLabel(t) {
-            if (Array.isArray(t.recent) && t.recent.length) {
-                return (t.recent.slice(-5).map(r => r === 'W' ? '승' : r === 'L' ? '패' : '무').join(''));
-            }
-            if (t.last10) {
-                const seq = (t.last10.match(/승|무|패/g) || []).slice(-5).join('');
-                return seq || '-';
-            }
-            return '-';
+            return t.last10 || '-';
         }
 
         function renderKboStandings() {
@@ -3370,7 +3294,7 @@
                         <td class="py-1 px-1 text-center font-semibold tabular-nums">${t.rank || idx + 1}</td>
                         <td class="py-1 px-1 truncate ${isFav ? 'font-semibold' : 'font-medium'}">${isFav ? '★ ' : ''}${t.team.split(' ')[0]}</td>
                         <td class="py-1 px-1 text-center font-normal tabular-nums">${t.pct}</td>
-                        <td class="py-1 px-1 text-center whitespace-nowrap text-[10.5px] font-normal">${recentFiveLabel(t)}</td>
+                        <td class="py-1 px-1 text-center whitespace-nowrap text-[10.5px] font-normal">${memoEsc(recentFiveLabel(t))}</td>
                     </tr>
                 `;
             }).join('');
@@ -3564,7 +3488,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
                     <p class="text-[12px] font-normal text-[#248a3d] text-center pt-0.5 leading-tight">${getMarketStatusText()}</p>
                     <p class="text-[11.5px] font-normal text-slate-400 text-center leading-tight">항목을 누르면 변동 추이(차트)가 열려요${IS_IOS ? ' · 📱 주식 앱' : ''}</p>
                     <div class="flex gap-2 pt-0.5">
-                        <button onclick="refreshMarketData(true).then(() => openExpandModal('market'))" class="flex-1 font-semibold text-[13.5px] py-1.5 rounded-full bg-[#248a3d] text-white">🔄 지금 갱신</button>
+                        <button onclick="reopenAfter(refreshMarketData(true), 'market')" class="flex-1 font-semibold text-[13.5px] py-1.5 rounded-full bg-[#248a3d] text-white">🔄 지금 갱신</button>
                         <button onclick="openMarketModal()" class="flex-1 font-semibold text-[13.5px] py-1.5 rounded-full bg-white text-[#248a3d] border border-dashed border-[#d3e8da]">✏️ 수정</button>
                     </div>
                 </div>
@@ -3603,8 +3527,8 @@ function getMarketStatusText() { return marketStatusHTML(); }
                         const parts = (cell || '').trim().split(/\s+/);
                         const inner = cell
                             ? (parts.length > 1
-                                ? `<div class="font-medium text-[15px] text-[#1c1c1e] leading-tight break-keep">${parts[0]}</div><div class="text-xs font-normal text-[#4a48c4] leading-tight mt-0.5 break-keep">${parts.slice(1).join(' ')}</div>`
-                                : `<div class="font-medium text-[15px] text-[#1c1c1e] break-keep">${cell}</div>`)
+                                ? `<div class="font-medium text-[15px] text-[#1c1c1e] leading-tight break-keep">${memoEsc(parts[0])}</div><div class="text-xs font-normal text-[#4a48c4] leading-tight mt-0.5 break-keep">${memoEsc(parts.slice(1).join(' '))}</div>`
+                                : `<div class="font-medium text-[15px] text-[#1c1c1e] break-keep">${memoEsc(cell)}</div>`)
                             : '<span class="text-purple-300">-</span>';
                         return `<td onclick="editSingleTimetableCell(${pIdx}, ${dIdx})" class="py-2 px-0.5 cursor-pointer active:bg-purple-100 ${bg}">${inner}</td>`;
                     }).join('')}
@@ -3648,38 +3572,41 @@ function getMarketStatusText() { return marketStatusHTML(); }
                 <div class="space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5">
-                            <button onclick="setMealSchool('middle').then(() => openMealExpanded())" class="font-semibold text-xs px-3 py-1.5 rounded-full ${selectedMealSchool === 'middle' ? 'bg-[#d63a62] text-white border border-[#d63a62]' : 'bg-white/90 text-[#a4461a] border border-[#f2dccc]'}">여중</button>
-                            <button onclick="setMealSchool('high').then(() => openMealExpanded())" class="font-semibold text-xs px-3 py-1.5 rounded-full ${selectedMealSchool === 'high' ? 'bg-[#d63a62] text-white border border-[#d63a62]' : 'bg-white/90 text-[#a4461a] border border-[#f2dccc]'}">여고</button>
+                            <button onclick="reopenAfter(setMealSchool('middle'), 'meal')" class="font-semibold text-xs px-3 py-1.5 rounded-full ${selectedMealSchool === 'middle' ? 'bg-[#d63a62] text-white border border-[#d63a62]' : 'bg-white/90 text-[#a4461a] border border-[#f2dccc]'}">여중</button>
+                            <button onclick="reopenAfter(setMealSchool('high'), 'meal')" class="font-semibold text-xs px-3 py-1.5 rounded-full ${selectedMealSchool === 'high' ? 'bg-[#d63a62] text-white border border-[#d63a62]' : 'bg-white/90 text-[#a4461a] border border-[#f2dccc]'}">여고</button>
                         </div>
                         <button onclick="openNeisKeyModal()" class="font-semibold text-xs px-3 py-2 rounded-full bg-white text-[#a4461a] shadow-sm">⚙ 급식 연동 설정</button>
                     </div>
                     <div class="bg-[#fdf4ee] p-3.5 rounded-2xl border border-dashed border-[#f2dccc]">
                         <div class="flex items-center justify-between gap-2 mb-2">
-                            <button onclick="changeMealDate(-1).then(() => openMealExpanded())" class="font-semibold text-xs px-3 py-1.5 rounded-full bg-[#fceee4] text-[#a4461a]">◀ 전날</button>
+                            <button onclick="reopenAfter(changeMealDate(-1), 'meal')" class="font-semibold text-xs px-3 py-1.5 rounded-full bg-[#fceee4] text-[#a4461a]">◀ 전날</button>
                             <p class="font-semibold text-[15.5px] text-[#a4461a]">${NEIS_SCHOOL_NAME} 중식 ${dateText}</p>
-                            <button onclick="changeMealDate(1).then(() => openMealExpanded())" class="font-semibold text-xs px-3 py-1.5 rounded-full bg-[#fceee4] text-[#a4461a]">다음날 ▶</button>
+                            <button onclick="reopenAfter(changeMealDate(1), 'meal')" class="font-semibold text-xs px-3 py-1.5 rounded-full bg-[#fceee4] text-[#a4461a]">다음날 ▶</button>
                         </div>
                         ${noMeal ? `<p class="text-center py-5 font-semibold text-[#a4461a]">오늘은 급식이 없어요.</p>` : `
                             <ul class="space-y-1 text-[15.5px] font-normal text-[#1c1c1e]">
-                                ${dishes.map(d => `<li>• ${d}</li>`).join('')}
+                                ${dishes.map(d => `<li>• ${memoEsc(d)}</li>`).join('')}
                             </ul>`}
-                        <p class="text-xs font-normal text-[#c4561f] mt-2">${currentLunchState.status}${currentLunchState.kcal ? ' · ' + currentLunchState.kcal : ''}</p>
-                        <button onclick="fetchHyewonNeisMeal().then(() => openMealExpanded())" class="mt-2 font-semibold text-xs px-3 py-1.5 rounded-full bg-white text-[#a4461a] shadow-sm">급식 다시 불러오기</button>
+                        <p class="text-xs font-normal text-[#c4561f] mt-2">${currentLunchState.status}${currentLunchState.kcal ? ' · ' + memoEsc(currentLunchState.kcal) : ''}</p>
+                        <button onclick="reopenAfter(fetchHyewonNeisMeal(), 'meal')" class="mt-2 font-semibold text-xs px-3 py-1.5 rounded-full bg-white text-[#a4461a] shadow-sm">급식 다시 불러오기</button>
                     </div>
                 </div>
             `);
             setModalSwipeAction('meal');
+            modalKind = 'meal';
         }
 
         function openExpandModal(type) {
             if (type === 'weather') {
-                const { temp, apparentTemp, rainProb, carWashScore, carWashComment, dailyForecast, isLive } = weatherState;
+                const { carWashComment, dailyForecast, isLive } = weatherState;
+                const [temp, apparentTemp, rainProb, carWashScore] =
+                    [weatherState.temp, weatherState.apparentTemp, weatherState.rainProb, weatherState.carWashScore].map(v => v ?? '--');
                 const fmtMm = v => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
                 openModal(`🌤️ ${weatherLoc.name || '서울'} 날씨 & 주간 세차지수`, `
                     <div class="space-y-3">
                         <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-2.5 py-1.5 border border-dashed border-[#d2e2f6]">
-                            <p class="text-xs font-normal text-[#1c5da8] min-w-0 truncate">📍 ${weatherLocLabel()}${isLive ? '' : ' · 갱신 실패'}</p>
-                            <button onclick="fetchWeatherAndCarWash().then(() => openExpandModal('weather'))" class="font-semibold text-xs px-2.5 py-1 rounded-full bg-[#2f7fd9] text-white shrink-0">위치 갱신</button>
+                            <p class="text-xs font-normal text-[#1c5da8] min-w-0 truncate">📍 ${memoEsc(weatherLocLabel())}${isLive ? '' : ' · 갱신 실패'}</p>
+                            <button onclick="reopenAfter(fetchWeatherAndCarWash(), 'weather')" class="font-semibold text-xs px-2.5 py-1 rounded-full bg-[#2f7fd9] text-white shrink-0">위치 갱신</button>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="min-w-0 bg-[#eef4fc] p-2.5 rounded-2xl border border-dashed border-[#d2e2f6] text-center overflow-hidden">
@@ -3705,8 +3632,10 @@ function getMarketStatusText() { return marketStatusHTML(); }
                         <p class="text-[11px] font-normal text-slate-400 text-center break-keep">위치를 바꾸려면 브라우저/아이폰 설정에서 이 사이트의 위치 접근을 허용해 주세요.</p>
                     </div>
                 `);
+                modalKind = 'weather';
             } else if (type === 'market') {
                 openMarketExpanded();
+                modalKind = 'market';
             } else if (type === 'meal') {
                 openMealExpanded();
             } else if (type === 'timetable') {
@@ -3733,7 +3662,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
                                     <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-dashed ${isToday ? 'border-[#f1d3db] bg-[#fbebef]' : (isPast ? 'border-slate-200 bg-slate-50 opacity-60' : 'border-sky-200 bg-white')}">
                                         <div class="flex items-center gap-2 min-w-0">
                                             <span class="font-semibold text-xs shrink-0 tabular-nums ${isToday ? 'text-[#d63a62]' : 'text-[#1c5da8]'}">${ev.date.slice(5)}</span>
-                                            <span class="text-[13.5px] truncate ${ev.isVacationStart ? 'font-medium text-[#2f7fd9]' : 'font-normal text-[#1c1c1e]'}">${ev.title}</span>
+                                            <span class="text-[13.5px] truncate ${ev.isVacationStart ? 'font-medium text-[#2f7fd9]' : 'font-normal text-[#1c1c1e]'}">${memoEsc(ev.title)}</span>
                                         </div>
                                         ${ev.isCustom ? `<button onclick="deleteCustomAcademicEvent(${ev.id})" class="font-semibold text-xs text-rose-500 shrink-0">삭제</button>` : ''}
                                     </div>
@@ -3749,7 +3678,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
                             <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-dashed border-[#d3e8da]">
                                 <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
                                     <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoDone(${t.id}); openExpandModal('todo')" class="w-4 h-4 accent-[#248a3d] shrink-0">
-                                    <span class="text-[15px] break-keep ${t.done ? 'line-through font-normal text-slate-400' : 'font-medium text-[#1c1c1e]'}">${t.text}</span>
+                                    <span class="text-[15px] break-keep ${t.done ? 'line-through font-normal text-slate-400' : 'font-medium text-[#1c1c1e]'}">${memoEsc(t.text)}</span>
                                 </label>
                                 <div class="flex items-center gap-1 shrink-0">
                                     <button onclick="openEditTodoModal(${t.id}, true)" class="font-semibold text-xs px-2.5 py-0.5 rounded-full bg-white text-[#248a3d] border border-dashed border-[#bfe0c9]">✎ 수정</button>
@@ -3766,10 +3695,10 @@ function getMarketStatusText() { return marketStatusHTML(); }
                     <div class="space-y-1">
                         ${ottList.map(item => `
                             <div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-lg border border-dashed border-[#f1d3db]">
-                                <span class="shrink-0 font-semibold text-[11px] leading-snug px-1.5 py-0 rounded bg-rose-50 text-rose-600">${item.platform}</span>
+                                <span class="shrink-0 font-semibold text-[11px] leading-snug px-1.5 py-0 rounded bg-rose-50 text-rose-600">${memoEsc(item.platform)}</span>
                                 <div class="flex-1 min-w-0 flex items-baseline gap-1.5">
-                                    <span class="font-medium text-[14px] text-[#1c1c1e] truncate leading-tight">${item.title}</span>
-                                    ${item.note ? `<span class="text-[11.5px] font-normal text-slate-400 truncate leading-tight min-w-0 max-w-[45%]">${item.note}</span>` : ''}
+                                    <span class="font-medium text-[14px] text-[#1c1c1e] truncate leading-tight">${memoEsc(item.title)}</span>
+                                    ${item.note ? `<span class="text-[11.5px] font-normal text-slate-400 truncate leading-tight min-w-0 max-w-[45%]">${memoEsc(item.note)}</span>` : ''}
                                 </div>
                                 <button onclick="cycleOttStatus(${item.id}); openExpandModal('ott')" class="shrink-0 font-semibold text-[11.5px] leading-snug px-2 py-0.5 rounded-full ${OTT_BADGE_COLORS[item.status]}">${item.status}</button>
                                 <button onclick="deleteOttItem(${item.id}); openExpandModal('ott')" class="shrink-0 text-[13px] text-rose-500 font-semibold px-0.5 leading-none" title="삭제">✕</button>
@@ -3781,15 +3710,14 @@ function getMarketStatusText() { return marketStatusHTML(); }
             } else if (type === 'ottrank') {
                 openOttRankExpanded();
             } else if (type === 'kbo') {
-                currentRankPage = 'kbo';
-                renderRankDots();
+                if (currentRankPage !== 'kbo') setRankPage('kbo');
                 const sorted = sortKbo(kboStandings);
                 openModal('⚾ KBO 프로야구 전체 순위', `
                     <div class="space-y-2">
                         ${rankOrderSettingHtml()}
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-normal text-slate-500 min-w-0 break-keep">${kboStatusText()}</p>
-                            <button onclick="fetchKboStandings(true).then(() => openExpandModal('kbo'))" class="font-semibold text-xs px-3 py-1 rounded-full bg-[#c88a14] text-white shrink-0">🔄 지금 갱신</button>
+                            <button onclick="reopenAfter(fetchKboStandings(true), 'kbo')" class="font-semibold text-xs px-3 py-1 rounded-full bg-[#c88a14] text-white shrink-0">🔄 지금 갱신</button>
                         </div>
                         <div class="flex items-center justify-between gap-2 bg-[#fbf6e8] rounded-xl p-2">
                             <label for="kbo-expanded-team-select" class="font-semibold text-sm text-[#7a520c] shrink-0">⭐ 선호팀</label>
@@ -3825,7 +3753,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
                                         <td class="py-1.5 px-2 ${t.team === favoriteKboTeam ? 'font-semibold' : 'font-medium'}">${t.team === favoriteKboTeam ? '★ ' : ''}${t.team}</td>
                                         <td class="py-1.5 px-2 text-center font-normal tabular-nums">${t.win}-${t.loss}-${t.draw}</td>
                                         <td class="py-1.5 px-2 text-center font-normal tabular-nums">${t.pct}</td>
-                                        <td class="py-1.5 px-2 text-center text-[11px] font-normal whitespace-nowrap">${t.last10 || recentFiveLabel(t)}</td>
+                                        <td class="py-1.5 px-2 text-center text-[11px] font-normal whitespace-nowrap">${memoEsc(recentFiveLabel(t))}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -3833,13 +3761,22 @@ function getMarketStatusText() { return marketStatusHTML(); }
                     </div>
                 `);
                 setModalSwipeAction('rank');
+            modalKind = currentRankPage === 'kbo' ? 'kbo' : 'ottrank';
             } else if (type === 'memo') {
                 openMemoExpanded();
             }
         }
 
+        // 지금 열려 있는 창의 종류. 조회가 끝났을 때 같은 창이 열려 있을 때만 다시 그림
+        // (닫은 창이 되살아나거나, 작성 중인 입력창을 덮어쓰지 않도록)
+        let modalKind = '';
+        function reopenAfter(promise, kind) {
+            return Promise.resolve(promise).then(() => { if (modalKind === kind) openExpandModal(kind); });
+        }
+
         function openModal(title, contentHtml) {
             ttModalOpen = false;
+            modalKind = '';
             setModalSwipeAction('');
             document.getElementById('modal-title').textContent = title;
             document.getElementById('modal-content').innerHTML = contentHtml;
@@ -3851,6 +3788,7 @@ function getMarketStatusText() { return marketStatusHTML(); }
 
         function closeModal() {
             ttModalOpen = false;
+            modalKind = '';
             if (ttWeekOffset !== 0) { ttWeekOffset = 0; renderTimetable(); }
             const backdrop = document.getElementById('modal-backdrop');
             backdrop.classList.add('hidden');
@@ -3938,7 +3876,8 @@ function getMarketStatusText() { return marketStatusHTML(); }
         async function refreshAllData() {
             const icon = document.getElementById('refresh-spin-icon');
             icon.classList.add('animate-spin');
-            await Promise.all([
+            const ottKey = isOttPage(currentRankPage) ? currentRankPage : 'netflix';
+            await Promise.allSettled([
                 fetchWeatherAndCarWash(),
                 refreshMarketData(),
                 fetchKboStandings(false, true),
@@ -3946,7 +3885,29 @@ function getMarketStatusText() { return marketStatusHTML(); }
                 refreshCurrentOtt()
             ]);
             setTimeout(() => icon.classList.remove('animate-spin'), 450);
-            showToast('최신 정보로 새로고침 완료!');
+            const failed = [];
+            if (!weatherState.isLive) failed.push('날씨');
+            if (['저장된 급식(오프라인)', '연동 대기'].includes(currentLunchState.status)) failed.push('급식');
+            if (!kboMeta.ok) failed.push('야구');
+            if (ottError[ottKey]) failed.push('OTT');
+            showToast(failed.length ? `${failed.join('·')} 정보를 불러오지 못했어요` : '최신 정보로 새로고침 완료!');
+        }
+
+        // 앱을 켜 둔 채 날짜가 바뀌면 날짜에 따라 달라지는 화면을 모두 갱신
+        let lastSeenDay = getTodayDateString();
+        function handleDayChange() {
+            const today = getTodayDateString();
+            if (today === lastSeenDay) return;
+            lastSeenDay = today;
+            checkDailyTodoReset();
+            renderTodos();
+            updateHeaderDate();
+            if (!ttModalOpen) ttWeekOffset = 0;
+            renderTimetable();
+            renderAcademicCard();
+            mealDateOffset = weekendShiftDays();
+            fetchHyewonNeisMeal().catch(e => console.error(e));
+            fetchWeatherAndCarWash().catch(e => console.error(e));
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -3991,9 +3952,11 @@ function getMarketStatusText() { return marketStatusHTML(); }
 
             setInterval(() => safe(() => refreshMarketData()), 5 * 60 * 1000);
             setInterval(() => safe(renderMarketStatus), 60 * 1000);
-            window.addEventListener('pageshow', (e) => { if (e.persisted) { safe(() => refreshMarketData()); safe(updateHeaderDate); safe(renderTimetable); } });
+            setInterval(() => safe(handleDayChange), 60 * 1000);
+            window.addEventListener('pageshow', (e) => { if (e.persisted) { safe(handleDayChange); safe(() => refreshMarketData()); safe(updateHeaderDate); safe(renderTimetable); } });
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible') {
+                    safe(handleDayChange);
                     safe(() => refreshMarketData());
                     safe(updateHeaderDate);
                     safe(renderTimetable);
@@ -4031,8 +3994,8 @@ function getMarketStatusText() { return marketStatusHTML(); }
             const dy = endTouch.clientY - start.y;
             if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
             if (start.action === 'meal') {
-                if (dx < 0) changeMealDate(1).then(() => openMealExpanded());
-                else changeMealDate(-1).then(() => openMealExpanded());
+                if (dx < 0) reopenAfter(changeMealDate(1), 'meal');
+                else reopenAfter(changeMealDate(-1), 'meal');
             } else if (start.action === 'rank') {
                 changeRankModalPage(dx < 0 ? 1 : -1);
             }
