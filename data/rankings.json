@@ -1,5 +1,5 @@
 {
- "updatedAt": 1798612975873,
+ "updatedAt": 1798613107406,
  "ott": {
   "netflix": {
    "sections": [
@@ -8,17 +8,17 @@
      "items": [
       {
        "rank": 1,
-       "title": "Tantara: Limited Series",
+       "title": "천천히 강렬하게",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 2,
-       "title": "Good Partner: Season 2",
+       "title": "굿파트너 시즌 2",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 3,
-       "title": "Gift: Limited Series",
+       "title": "기프트",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
@@ -28,32 +28,32 @@
       },
       {
        "rank": 5,
-       "title": "Nine to Six: Season1",
+       "title": "나인 투 식스",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 6,
-       "title": "100 Days of Deception: Limited Series",
+       "title": "100일의 거짓말",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 7,
-       "title": "I am Solo: Part 34 - 35",
+       "title": "나는 SOLO",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 8,
-       "title": "Sword & Silence: Season 1",
+       "title": "문무",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 9,
-       "title": "Campfire Cooking in Another World with My Absurd Skill: Season 2",
+       "title": "터무니없는 스킬로 이세계 방랑 밥 시즌 2",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       },
       {
        "rank": 10,
-       "title": "The Blue Road: Limited Series",
+       "title": "푸른길",
        "url": "https://www.netflix.com/tudum/top10/south-korea/tv"
       }
      ]
@@ -63,12 +63,12 @@
      "items": [
       {
        "rank": 1,
-       "title": "Mission: Cross 2",
+       "title": "크로스 2",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 2,
-       "title": "Hope",
+       "title": "호프",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
@@ -78,32 +78,32 @@
       },
       {
        "rank": 4,
-       "title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+       "title": "클리프 부스의 더 뻔뻔한 모험",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 5,
-       "title": "Spider-Man: Brand New Day",
+       "title": "스파이더맨: 브랜드 뉴 데이",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 6,
-       "title": "OK! Madam: Bon Voyage",
+       "title": "오케이 마담 2",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 7,
-       "title": "Mission: Cross",
+       "title": "크로스",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 8,
-       "title": "Insidious: Out of the Further",
+       "title": "인시디어스: 그들이 넘어왔다",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
        "rank": 9,
-       "title": "Give Me Some Sugah",
+       "title": "기브 미 섬 슈가",
        "url": "https://www.netflix.com/tudum/top10/south-korea"
       },
       {
@@ -115,9 +115,9 @@
     }
    ],
    "official": true,
-   "ko": false,
+   "ko": true,
    "source": "넷플릭스 공식 주간 순위 (12/21~12/27)",
-   "updatedAt": 1798612977493
+   "updatedAt": 1798613109211
   },
   "coupang": {
    "sections": [
@@ -230,7 +230,443 @@
    "official": true,
    "ko": true,
    "source": "쿠팡플레이 공식 주간 순위",
-   "updatedAt": 1798612978323
+   "updatedAt": 1798613110191
+  },
+  "disney": {
+   "sections": [
+    {
+     "name": "TV 프로그램",
+     "items": [
+      {
+       "rank": 1,
+       "title": "심슨 가족",
+       "url": "https://www.themoviedb.org/tv/456?language=ko-KR"
+      },
+      {
+       "rank": 2,
+       "title": "패밀리 가이",
+       "url": "https://www.themoviedb.org/tv/1434?language=ko-KR"
+      },
+      {
+       "rank": 3,
+       "title": "그레이 아나토미",
+       "url": "https://www.themoviedb.org/tv/1416?language=ko-KR"
+      },
+      {
+       "rank": 4,
+       "title": "크리미널 마인드",
+       "url": "https://www.themoviedb.org/tv/4057?language=ko-KR"
+      },
+      {
+       "rank": 5,
+       "title": "아파트 이웃들이 수상해",
+       "url": "https://www.themoviedb.org/tv/107113?language=ko-KR"
+      },
+      {
+       "rank": 6,
+       "title": "아메리칸 대드!",
+       "url": "https://www.themoviedb.org/tv/1433?language=ko-KR"
+      },
+      {
+       "rank": 7,
+       "title": "본즈",
+       "url": "https://www.themoviedb.org/tv/1911?language=ko-KR"
+      },
+      {
+       "rank": 8,
+       "title": "모던 패밀리",
+       "url": "https://www.themoviedb.org/tv/1421?language=ko-KR"
+      },
+      {
+       "rank": 9,
+       "title": "24",
+       "url": "https://www.themoviedb.org/tv/1973?language=ko-KR"
+      },
+      {
+       "rank": 10,
+       "title": "프리즌 브레이크",
+       "url": "https://www.themoviedb.org/tv/2288?language=ko-KR"
+      },
+      {
+       "rank": 11,
+       "title": "9-1-1",
+       "url": "https://www.themoviedb.org/tv/75219?language=ko-KR"
+      },
+      {
+       "rank": 12,
+       "title": "위기의 주부들",
+       "url": "https://www.themoviedb.org/tv/693?language=ko-KR"
+      },
+      {
+       "rank": 13,
+       "title": "킹 오브 더 힐",
+       "url": "https://www.themoviedb.org/tv/2122?language=ko-KR"
+      },
+      {
+       "rank": 14,
+       "title": "밥스 버거스",
+       "url": "https://www.themoviedb.org/tv/32726?language=ko-KR"
+      },
+      {
+       "rank": 15,
+       "title": "워킹 데드",
+       "url": "https://www.themoviedb.org/tv/1402?language=ko-KR"
+      },
+      {
+       "rank": 16,
+       "title": "로스트",
+       "url": "https://www.themoviedb.org/tv/4607?language=ko-KR"
+      },
+      {
+       "rank": 17,
+       "title": "아메리칸 호러 스토리",
+       "url": "https://www.themoviedb.org/tv/1413?language=ko-KR"
+      },
+      {
+       "rank": 18,
+       "title": "캐슬",
+       "url": "https://www.themoviedb.org/tv/1419?language=ko-KR"
+      },
+      {
+       "rank": 19,
+       "title": "엑스 파일",
+       "url": "https://www.themoviedb.org/tv/4087?language=ko-KR"
+      },
+      {
+       "rank": 20,
+       "title": "항공사고 수사대",
+       "url": "https://www.themoviedb.org/tv/90?language=ko-KR"
+      }
+     ]
+    },
+    {
+     "name": "영화",
+     "items": [
+      {
+       "rank": 1,
+       "title": "나 홀로 집에",
+       "url": "https://www.themoviedb.org/movie/771?language=ko-KR"
+      },
+      {
+       "rank": 2,
+       "title": "어벤져스: 인피니티 워",
+       "url": "https://www.themoviedb.org/movie/299536?language=ko-KR"
+      },
+      {
+       "rank": 3,
+       "title": "나 홀로 집에 2: 뉴욕을 헤매다",
+       "url": "https://www.themoviedb.org/movie/772?language=ko-KR"
+      },
+      {
+       "rank": 4,
+       "title": "어벤져스",
+       "url": "https://www.themoviedb.org/movie/24428?language=ko-KR"
+      },
+      {
+       "rank": 5,
+       "title": "어벤져스: 엔드게임",
+       "url": "https://www.themoviedb.org/movie/299534?language=ko-KR"
+      },
+      {
+       "rank": 6,
+       "title": "스파이더맨: 노 웨이 홈",
+       "url": "https://www.themoviedb.org/movie/634649?language=ko-KR"
+      },
+      {
+       "rank": 7,
+       "title": "아이언맨",
+       "url": "https://www.themoviedb.org/movie/1726?language=ko-KR"
+      },
+      {
+       "rank": 8,
+       "title": "토이 스토리 5",
+       "url": "https://www.themoviedb.org/movie/1084244?language=ko-KR"
+      },
+      {
+       "rank": 9,
+       "title": "판타스틱 4: 새로운 출발",
+       "url": "https://www.themoviedb.org/movie/617126?language=ko-KR"
+      },
+      {
+       "rank": 10,
+       "title": "다이 하드",
+       "url": "https://www.themoviedb.org/movie/562?language=ko-KR"
+      },
+      {
+       "rank": 11,
+       "title": "샹치와 텐 링즈의 전설",
+       "url": "https://www.themoviedb.org/movie/566525?language=ko-KR"
+      },
+      {
+       "rank": 12,
+       "title": "타이타닉",
+       "url": "https://www.themoviedb.org/movie/597?language=ko-KR"
+      },
+      {
+       "rank": 13,
+       "title": "썬더볼츠*",
+       "url": "https://www.themoviedb.org/movie/986056?language=ko-KR"
+      },
+      {
+       "rank": 14,
+       "title": "스파이더맨: 뉴 유니버스",
+       "url": "https://www.themoviedb.org/movie/324857?language=ko-KR"
+      },
+      {
+       "rank": 15,
+       "title": "스타워즈 에피소드 4: 새로운 희망",
+       "url": "https://www.themoviedb.org/movie/11?language=ko-KR"
+      },
+      {
+       "rank": 16,
+       "title": "어벤져스: 에이지 오브 울트론",
+       "url": "https://www.themoviedb.org/movie/99861?language=ko-KR"
+      },
+      {
+       "rank": 17,
+       "title": "스파이더맨: 어크로스 더 유니버스",
+       "url": "https://www.themoviedb.org/movie/569094?language=ko-KR"
+      },
+      {
+       "rank": 18,
+       "title": "데드풀과 울버린",
+       "url": "https://www.themoviedb.org/movie/533535?language=ko-KR"
+      },
+      {
+       "rank": 19,
+       "title": "스파이더맨",
+       "url": "https://www.themoviedb.org/movie/557?language=ko-KR"
+      },
+      {
+       "rank": 20,
+       "title": "닥터 스트레인지: 대혼돈의 멀티버스",
+       "url": "https://www.themoviedb.org/movie/453395?language=ko-KR"
+      }
+     ]
+    }
+   ],
+   "official": false,
+   "ko": true,
+   "source": "TMDB 인기작 · 시청 순위 아님",
+   "updatedAt": 1798613110217
+  },
+  "apple": {
+   "sections": [
+    {
+     "name": "TV 프로그램",
+     "items": [
+      {
+       "rank": 1,
+       "title": "'나쁜 원숭이' - Bad Monkey",
+       "url": "https://www.themoviedb.org/tv/130853?language=ko-KR"
+      },
+      {
+       "rank": 2,
+       "title": "'슬로 호시스' - Slow Horses",
+       "url": "https://www.themoviedb.org/tv/95480?language=ko-KR"
+      },
+      {
+       "rank": 3,
+       "title": "'지하창고 사일로의 비밀' - Silo",
+       "url": "https://www.themoviedb.org/tv/125988?language=ko-KR"
+      },
+      {
+       "rank": 4,
+       "title": "'테드 래소' - Ted Lasso",
+       "url": "https://www.themoviedb.org/tv/97546?language=ko-KR"
+      },
+      {
+       "rank": 5,
+       "title": "'녹턴' - Nocturne",
+       "url": "https://www.themoviedb.org/tv/292741?language=ko-KR"
+      },
+      {
+       "rank": 6,
+       "title": "'세브란스: 단절' - Severance",
+       "url": "https://www.themoviedb.org/tv/95396?language=ko-KR"
+      },
+      {
+       "rank": 7,
+       "title": "12 12 12",
+       "url": "https://www.themoviedb.org/tv/254630?language=ko-KR"
+      },
+      {
+       "rank": 8,
+       "title": "'포 올 맨카인드' - For All Mankind",
+       "url": "https://www.themoviedb.org/tv/87917?language=ko-KR"
+      },
+      {
+       "rank": 9,
+       "title": "'두 번째 스윙' - Stick",
+       "url": "https://www.themoviedb.org/tv/248830?language=ko-KR"
+      },
+      {
+       "rank": 10,
+       "title": "'파운데이션' - Foundation",
+       "url": "https://www.themoviedb.org/tv/93740?language=ko-KR"
+      },
+      {
+       "rank": 11,
+       "title": "'더 모닝 쇼' - The Morning Show",
+       "url": "https://www.themoviedb.org/tv/90282?language=ko-KR"
+      },
+      {
+       "rank": 12,
+       "title": "'위도우스 베이의 저주' - Widow's Bay",
+       "url": "https://www.themoviedb.org/tv/270476?language=ko-KR"
+      },
+      {
+       "rank": 13,
+       "title": "'맵다 매워! 지미의 상담소' - Shrinking",
+       "url": "https://www.themoviedb.org/tv/136311?language=ko-KR"
+      },
+      {
+       "rank": 14,
+       "title": "'케이프 피어' - Cape Fear",
+       "url": "https://www.themoviedb.org/tv/277439?language=ko-KR"
+      },
+      {
+       "rank": 15,
+       "title": "'어둠의 나날' - See",
+       "url": "https://www.themoviedb.org/tv/80752?language=ko-KR"
+      },
+      {
+       "rank": 16,
+       "title": "'인베이션' - Invasion",
+       "url": "https://www.themoviedb.org/tv/127235?language=ko-KR"
+      },
+      {
+       "rank": 17,
+       "title": "'30일의 밤' - Dark Matter",
+       "url": "https://www.themoviedb.org/tv/196322?language=ko-KR"
+      },
+      {
+       "rank": 18,
+       "title": "'플루리부스: 행복의 시대' - Pluribus",
+       "url": "https://www.themoviedb.org/tv/225171?language=ko-KR"
+      },
+      {
+       "rank": 19,
+       "title": "'모나크: 레거시 오브 몬스터즈' - Monarch: Legacy of Monsters",
+       "url": "https://www.themoviedb.org/tv/202411?language=ko-KR"
+      },
+      {
+       "rank": 20,
+       "title": "'슈거' - Sugar",
+       "url": "https://www.themoviedb.org/tv/203744?language=ko-KR"
+      }
+     ]
+    },
+    {
+     "name": "영화",
+     "items": [
+      {
+       "rank": 1,
+       "title": "매드 맥스: 분노의 도로",
+       "url": "https://www.themoviedb.org/movie/76341?language=ko-KR"
+      },
+      {
+       "rank": 2,
+       "title": "스파이더맨: 파 프롬 홈",
+       "url": "https://www.themoviedb.org/movie/429617?language=ko-KR"
+      },
+      {
+       "rank": 3,
+       "title": "F1 더 무비",
+       "url": "https://www.themoviedb.org/movie/911430?language=ko-KR"
+      },
+      {
+       "rank": 4,
+       "title": "'더 캐니언' - The Gorge",
+       "url": "https://www.themoviedb.org/movie/950396?language=ko-KR"
+      },
+      {
+       "rank": 5,
+       "title": "레디 플레이어 원",
+       "url": "https://www.themoviedb.org/movie/333339?language=ko-KR"
+      },
+      {
+       "rank": 6,
+       "title": "맨 인 블랙",
+       "url": "https://www.themoviedb.org/movie/607?language=ko-KR"
+      },
+      {
+       "rank": 7,
+       "title": "박물관이 살아있다!",
+       "url": "https://www.themoviedb.org/movie/1593?language=ko-KR"
+      },
+      {
+       "rank": 8,
+       "title": "어카운턴트",
+       "url": "https://www.themoviedb.org/movie/302946?language=ko-KR"
+      },
+      {
+       "rank": 9,
+       "title": "'텐징' - Tenzing",
+       "url": "https://www.themoviedb.org/movie/1288069?language=ko-KR"
+      },
+      {
+       "rank": 10,
+       "title": "셜록 홈즈",
+       "url": "https://www.themoviedb.org/movie/10528?language=ko-KR"
+      },
+      {
+       "rank": 11,
+       "title": "'워리어 키드' - Way of the Warrior Kid",
+       "url": "https://www.themoviedb.org/movie/1280115?language=ko-KR"
+      },
+      {
+       "rank": 12,
+       "title": "영원",
+       "url": "https://www.themoviedb.org/movie/1259102?language=ko-KR"
+      },
+      {
+       "rank": 13,
+       "title": "마이너리티 리포트",
+       "url": "https://www.themoviedb.org/movie/180?language=ko-KR"
+      },
+      {
+       "rank": 14,
+       "title": "'뱅커' - The Banker",
+       "url": "https://www.themoviedb.org/movie/627725?language=ko-KR"
+      },
+      {
+       "rank": 15,
+       "title": "Matchbox 더 무비",
+       "url": "https://www.themoviedb.org/movie/1148365?language=ko-KR"
+      },
+      {
+       "rank": 16,
+       "title": "나폴레옹",
+       "url": "https://www.themoviedb.org/movie/753342?language=ko-KR"
+      },
+      {
+       "rank": 17,
+       "title": "플라워 킬링 문",
+       "url": "https://www.themoviedb.org/movie/466420?language=ko-KR"
+      },
+      {
+       "rank": 18,
+       "title": "맘마미아!",
+       "url": "https://www.themoviedb.org/movie/11631?language=ko-KR"
+      },
+      {
+       "rank": 19,
+       "title": "'미지의 땅: 겨울의 K2' - The Last First: Winter K2",
+       "url": "https://www.themoviedb.org/movie/1596303?language=ko-KR"
+      },
+      {
+       "rank": 20,
+       "title": "'핀치' - Finch",
+       "url": "https://www.themoviedb.org/movie/522402?language=ko-KR"
+      }
+     ]
+    }
+   ],
+   "official": false,
+   "ko": true,
+   "source": "TMDB 인기작 · 시청 순위 아님",
+   "updatedAt": 1798613110240
   }
  },
  "kbo": {
@@ -357,6 +793,6 @@
    }
   ],
   "asOf": "2026.11.08",
-  "updatedAt": 1798612979486
+  "updatedAt": 1798613111657
  }
 }
